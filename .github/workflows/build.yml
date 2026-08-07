@@ -1,0 +1,93 @@
+name: Build and audit
+
+# Runs on every push to main, on pull requests, and on demand from the
+# Actions tab.  A successful run is what produces the green check beside a
+# commit and turns the README badge green.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # A cold build with the Mathlib cache normally finishes well inside this;
+    # the limit is a guard against a hung job consuming the free-tier budget.
+    timeout-minutes: 120
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      # Installs the toolchain named in lean-toolchain, fetches the prebuilt
+      # Mathlib binaries (without which this would take hours), and builds the
+      # default target.  Compiling Mathlib from source is never necessary.
+      - name: Set up Lean and build the default target
+        uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+
+      # Building the audit modules first is deliberate.  They belong to the
+      # library globs, so building the libraries would elaborate them and
+      # consume their `#print axioms` output before it could be captured.
+      - name: Build the audit modules, capturing the axiom report
+        run: |
+          set -euo pipefail
+          lake build Forward.Part3HeadlineAudit Beta.MainAudit \
+                     Gamma.FinalAudit Gamma.InstancesAudit Gamma.BeattyAudit \
+            2>&1 | tee audit.log
+
+      - name: Build the four libraries and the standalone target
+        run: |
+          set -euo pipefail
+          lake build Forward Beta Gamma
+          lake build QPCFStandalone
+
+      # Fails the run if any headline result acquires a dependency on the
+      # axiom that `sorry` introduces.
+      - name: Check the axiom footprints
+        run: |
+          set -euo pipefail
+          if grep -q "sorryAx" audit.log; then
+            echo "FAILED: a headline declaration depends on sorryAx."
+            grep -n "sorryAx" audit.log
+            exit 1
+          fi
+          missing=0
+          for decl in \
+            "QPCF.theorem_4_4_TR" \
+            "QPCF.SCF_TR'_eq_govGenSubring" \
+            "QPCF.Beta.theorem_4_4_beta" \
+            "QPCF.Gamma.theorem_gamma" \
+            "QPCF.Gamma.strict_chain"
+          do
+            if grep -qF "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log; then
+              echo "ok    $decl"
+            else
+              echo "MISSING or non-standard footprint: $decl"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      # The libraries must contain exactly one `sorry` token: the historical
+      # statement preserved inside a block comment in ConverseBridge.lean,
+      # described in the README.  Any other occurrence fails the run.
+      - name: Scan for unproven placeholders
+        run: |
+          set -euo pipefail
+          hits=$(grep -rnE '^[[:space:]]*sorry|:= sorry|by sorry|^[[:space:]]*admit' \
+                   --include='*.lean' RequestProject Forward Beta Gamma || true)
+          count=$(printf '%s\n' "$hits" | grep -c . || true)
+          echo "scan results:"
+          printf '%s\n' "$hits"
+          if [ "$count" -ne 1 ]; then
+            echo "FAILED: expected exactly one occurrence, found $count."
+            exit 1
+          fi
+          if ! printf '%s' "$hits" | grep -q "ConverseBridge.lean"; then
+            echo "FAILED: the single occurrence is not the documented one."
+            exit 1
+          fi
+          echo "ok: only the documented comment-embedded token."
