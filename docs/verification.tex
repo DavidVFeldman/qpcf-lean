@@ -1,0 +1,221 @@
+\documentclass[11pt]{amsart}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{url}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue]{hyperref}
+\emergencystretch=2em
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Laur}{\Q(\!(t)\!)}
+\newcommand{\Zhat}{\widehat{\Z}}
+\newcommand{\SC}{\mathcal{S}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Machine verification of the profinite isomorphism:\\ companion note}
+\author{}
+\date{}
+
+\begin{document}
+\begin{abstract}
+This note documents the Lean~4 formalization, over Mathlib, of the profinite
+level of the theory: the governing-family isomorphism with $C(\Zhat,\Laur)$,
+both inclusions of the space identification $\SC=\SC_{\mathrm{gov}}$, the
+transported isomorphism carrying the continued-fraction space as its domain,
+the Gauss-equivariance theorem with the integer-corrected floor, the
+application to collective unboundedness, and the worked-example computations.
+Every headline declaration carries the axiom footprint \code{propext},
+\code{Classical.choice}, \code{Quot.sound}, with no unproven placeholder in
+any dependency cone.  Recorded here: what is verified and where, the
+regression suite guarding the definition, and the five machine-checked
+refutations of earlier formulations that forced the final statements.  Two
+companion notes cover the Stone--\v Cech level and the parametrized theory
+that subsumes both.  Sources:
+\url{https://github.com/DavidVFeldman/qpcf-lean}.
+\end{abstract}
+\maketitle
+
+\section{Scope}
+
+The profinite results are certified in full.  Every numbered theorem,
+proposition, lemma, corollary, example computation, and remark-level
+assertion of the profinite development is machine-checked, with two
+exceptions, both stated: the open questions, which are questions rather than
+claims; and a remark on provability in ZF, a metamathematical claim outside
+the scope of a method that uses classical choice globally.
+
+Two matters treated as programmatic when this note was first written have
+since been proved, and are documented in their own companion notes: the
+Stone--\v Cech level, where the space of regimes is $\beta\N\setminus\N$; and
+the parametrized theorem, which subsumes both levels and re-derives each as
+an instance, so that the profinite theorem below now carries two independent
+machine-checked proofs.
+
+\section{Headline declarations}
+
+Each prints exactly \code{[propext, Classical.choice, Quot.sound]}.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Declaration & Content \\
+\midrule
+\code{theorem\_4\_4} & governance-ring isomorphism with $C(\Zhat,\Laur)$ \\
+\code{theorem\_4\_4\_TR} & the transported isomorphism \\
+\code{SCF\_TR'\_eq\_govGenSubring} & the space equality
+$\SC=\SC_{\mathrm{gov}}$ \\
+\code{govGenSubring\_subset\_SCF\_TR'} & forward inclusion \\
+\code{correctedDef32TR'\_mem\_govGenSubring} & converse inclusion \\
+\code{theorem\_6\_1\_forward\_TR'} & forward inclusion, membership form \\
+\code{proposition\_A\_2\_ii} & Gauss-step and integer-part governance \\
+\code{proposition\_A\_2\_iii} & the intertwining $\Phi(Ga)=G(\Phi a)$ \\
+\code{theorem\_7\_1} & collective unboundedness \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The final isomorphism reads
+\[
+\code{theorem\_4\_4\_TR}\;:\;
+\bigl(\code{SCFSubringTR}\,/\ker\Phi\bigr)\;\simeq\;C(\Zhat,\Laur),
+\]
+where \code{SCFSubringTR} is the governance subring transported by
+\code{Subring.copy} onto the literal carrier $\SC$ --- the set of sequences
+satisfying the thread-relative definition \code{CorrectedDef32TR'} of
+\code{Part2.lean} --- and $\Phi$ is the governing-family homomorphism on that
+carrier.  The kernel is the ideal of sequences vanishing beyond every
+polynomial order, so the quotient is by asymptotic equivalence.
+
+The definition of record is \code{CorrectedDef32TR'}: thread-relative, with
+its terminating arm stated in value form.  Superseded formulations carrying
+similar names survive in the sources as documentation and are not the
+definitions these theorems quantify over.
+
+The equivariance theorems use the integer-corrected pointwise floor and
+corrected Gauss step --- the family operations \code{bfloorFamily} and
+\code{gaussFamily}, certified continuous.  A certified refutation shows the
+naive polynomial-part floor fails to intertwine already at
+$a_n=\tfrac12-\tfrac1n$; see \S\ref{sec:refutations}(4).
+
+Supporting certified components include the two finite-order stability
+theorems, each obtained by replacing the single use of the governance
+hypothesis in the corresponding full proof; the rigidity lemma
+\code{cf\_rigidity\_L1} with explicit budget
+$\beta_m=1+2\sum_{j<m}s_j$, its stabilization corollary, and the exact
+deviation-degree formula \code{cf\_rigidity\_L1b}; the thread-anchored branch
+construction \code{threadBranch} with \code{caseA\_onThread}; the germ layer
+(\code{part3\_germ\_limit}, \code{part3\_armA\_germ\_governs},
+\code{part3\_armB\_germ\_governs}); the coherence and continuity layer
+(\code{part3\_germ\_coherence}, quantified over arbitrary admissible germs,
+and \code{part3\_continuous\_family}); the separation and pinning lemmas
+(\code{part3\_\allowbreak coeff\_\allowbreak eq\_\allowbreak of\_\allowbreak common\_\allowbreak governance},
+\code{part3\_polynomial\_pinning},
+\code{expansion\_order\_of\_eval\_decay}); the corrected depth-zero layer,
+including \code{floor\_pinning}, the eventual exact integer-part identity;
+and the sweep of remaining items --- bounded degree implies rationality, the
+Laurent multiplication cases, uniform sufficient precision, polynomial
+boundedness of $\SC$, and the worked computations for $\cos(1/n)$,
+$1-e^{-n}$, and $R_N$.
+
+\section{The regression suite}
+
+Three regressions guard the thread-relative definition; each is a certified
+theorem with the standard footprint.  \code{one\_mem\_SCF\_TR'}: the constant
+sequence $1$ lies in $\SC$, through the terminating arm with vanishing error
+--- this is the sequence that refuted the first formulation.
+\code{regression\_\allowbreak retired\_\allowbreak constant\_\allowbreak disproof\_\allowbreak not\_\allowbreak applicable'}: that
+refutation does not apply to the corrected space.
+\code{sqrt\_two\_const\_not\_mem\_SCF\_TR'}: the constant sequence $\sqrt2$
+does not lie in $\SC$, the degree-growth condition failing for every constant
+sequence while the terminating arm forces rationality --- exercising exactly
+the clause whose removal the third refutation would otherwise have permitted.
+
+\section{Refutation history}\label{sec:refutations}
+
+Five earlier formulations --- three of the definition, one of the Gauss
+structure, one of an example hypothesis --- were refuted by machine-checked
+counterexamples, each preserved in the sources.
+
+\emph{(1) Super-polynomial terminating arm.}  With the terminating case
+modelled as super-polynomial growth of a partial quotient, the forward
+inclusion is false: the constant sequence $1$, governed by the constant
+series $1$, has partial quotients that are neither degree-growing nor
+super-polynomial.  Correction: the terminating arm is stated through the
+value.  The surviving certificates of this episode are the pair
+\code{one\_mem\_SCF\_TR'} and
+\code{regression\_\allowbreak retired\_\allowbreak constant\_\allowbreak disproof\_\allowbreak not\_\allowbreak applicable'}
+(\code{Forward/Part2.lean}): the first places the sequence in the corrected
+space, the second certifies that the refutation of the earlier formulation
+does not apply to it.
+
+\emph{(2) Fixed-class predicates.}  Formulations demanding that a single
+class carry the terminating data at all orders fail at boundary points of
+$\Zhat$, where the governing family takes a rational value without being
+locally constant; no fixed class then carries the estimate at every order.
+Correction: the level is quantified inside the order, and in the polynomial
+arm inside the depth.
+
+\emph{(3) Per-depth degree positivity.}  Replacing the degree-growth sum by a
+per-depth requirement $\deg p_j\ge1$ is false:
+\code{realPQ\_\allowbreak quasiPoly\_\allowbreak caseA\_\allowbreak onClass\_\allowbreak nondeg\_\allowbreak is\_\allowbreak false} exhibits
+$a_n=\tfrac12-\tfrac1n$, governed by the expansion of $(n-2)/(2n)$, with
+$\mathrm{PQ}_1(a_n)\equiv2$ --- a constant partial quotient produced by
+integer rounding of a complete quotient with constant term $\tfrac12$.
+Correction: condition~(C) is the sum, tolerating finite constant stretches.
+
+\emph{(4) The naive Gauss floor.}  With the polynomial-part floor on
+$C(\Zhat,\Laur)$ the intertwining fails: for $a_n=\tfrac12-\tfrac1n$ the real
+Gauss step is governed by the expansion of $2/(1-2t)$, while the naive formal
+Gauss of the governing series is $-t^{-1}$.  Correction: the Gauss structure
+carries the integer-corrected floor, and equivariance is proved for it.
+
+\emph{(5) Three-term insufficiency for $R_N$.}  The hypothesis
+$a_N=\tfrac1{2N^2}-\tfrac1{2N^3}+\tfrac1{4N^4}+O(N^{-5})$ does not determine
+$\mathrm{PQ}_1$: a certified counterexample exhibits a sequence satisfying it
+with a different eventual value.  The reciprocal has integrally-valued
+constant term, so the floor is decided by the sign of the sub-constant tail,
+and the certified computation supplies that sign from the deeper expansion
+data of $R_N$.  Correction: the statement carries the sign hypothesis.
+
+A sixth refutation belongs to the Stone--\v Cech development and is recorded
+in its companion note: with one inequality reversed in the definition of a
+free ultrafilter, the space of regimes is provably empty and every quantified
+statement vacuous.  It is the reason every level of the theory carries a
+nonemptiness instance in scope.
+
+\section{Reproduction}
+
+\begin{verbatim}
+git clone https://github.com/DavidVFeldman/qpcf-lean
+cd qpcf-lean
+lake exe cache get
+lake build                       # RequestProject, the default target
+lake build Forward               # the profinite identification
+lake build Forward.Part3HeadlineAudit
+\end{verbatim}
+
+\noindent The audit module prints the axiom footprint of the headline
+declarations; further audits accompany the individual slices.  A tree-wide
+scan for \code{sorry} returns exactly one occurrence, inside a block comment
+in \code{RequestProject/ConverseBridge.lean} --- a superseded route to the
+converse, preserved with its refuted statement commented out and an
+explanation of why the formulation fails.  Nothing imports the relics, and
+the mechanized converse, \code{SCF\_TR'\_eq\_govGenSubring}, reaches its
+conclusion through \code{Forward/Part3*} without importing that file.  The
+repository's \code{README.md} states the scan and its expected output;
+\code{docs/VERIFY.md} records how the repository was reduced to its published
+contents.
+
+\section{Closing remark}
+
+The formalization did not only verify these results; it corrected them.  Each
+of the five refutations identified a genuine phenomenon of real continued
+fractions of governed sequences --- floor instability at terminating depths,
+boundary behaviour of families that are not locally constant,
+rounding-induced constant partial quotients, the rounding correction in the
+Gauss structure itself, and integer-boundary sensitivity of partial quotients
+--- that the corresponding earlier formulation had missed.  The final
+statements are the ones that survived, and the examples now standing beside
+the definition in the paper are the counterexamples found here.
+\end{document}
