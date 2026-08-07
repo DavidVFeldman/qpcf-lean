@@ -83,8 +83,8 @@ typicality hypothesis.
 
 ## Building
 
-Requires the Lean toolchain named in `lean-toolchain` (v4.28.0) and Mathlib at
-the revision pinned in `lake-manifest.json`.
+Requires the Lean toolchain named in `lean-toolchain` (v4.28.0); Mathlib is
+pinned to the tag `v4.28.0` by `lakefile.toml` and fetched automatically.
 
 ```bash
 lake exe cache get                 # Mathlib binaries
