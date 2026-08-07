@@ -18,15 +18,49 @@ jobs:
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      # Installs the toolchain named in lean-toolchain, fetches the prebuilt
-      # Mathlib binaries (without which this would take hours), and builds the
-      # default target.  Compiling Mathlib from source is never necessary.
-      - name: Set up Lean and build the default target
-        uses: leanprover/lean-action@v1
-        with:
-          use-mathlib-cache: true
+      # elan is Lean's toolchain manager.  Installing it directly, rather than
+      # through a third-party action, keeps the setup visible in the log and
+      # removes a dependency whose interface can change.  elan reads
+      # lean-toolchain and installs the version named there.
+      - name: Install elan
+        run: |
+          set -euo pipefail
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh -o elan-init.sh
+          bash elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Report versions
+        run: |
+          set -euo pipefail
+          elan --version
+          lake --version
+          cat lean-toolchain
+
+      # Resolves dependencies from lakefile.toml, which pins Mathlib to the
+      # tag v4.28.0, and writes a correct manifest.  This step is also a
+      # safeguard: if a lake-manifest.json declaring local path dependencies
+      # is ever committed again, it would make the project unbuildable
+      # anywhere but the machine that produced it, and this removes it.
+      - name: Resolve dependencies
+        run: |
+          set -euo pipefail
+          if grep -q '"type":"path"' lake-manifest.json 2>/dev/null; then
+            echo "Removing a manifest that declares local path dependencies."
+            rm -f lake-manifest.json
+          fi
+          lake update
+
+      # Fetches Mathlib's prebuilt binaries.  Without this the job would try
+      # to compile Mathlib from source, which does not fit in a CI budget.
+      - name: Fetch the Mathlib cache
+        run: |
+          set -euo pipefail
+          lake exe cache get
+
+      - name: Build the default target
+        run: lake build
 
       # Building the audit modules first is deliberate.  They belong to the
       # library globs, so building the libraries would elaborate them and
