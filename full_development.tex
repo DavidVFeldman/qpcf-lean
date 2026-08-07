@@ -1,0 +1,1502 @@
+\documentclass[11pt]{amsart}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=1in]{geometry}
+\usepackage{enumitem}
+\usepackage{longtable}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{construction}[theorem]{Construction}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{convention}[theorem]{Convention}
+
+% --- number systems ---
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Zpos}{\Z_{>0}}
+% --- the analytic layer ---
+\newcommand{\Laur}{\Q(\!(t)\!)}
+\newcommand{\Zhat}{\widehat{\Z}}
+\newcommand{\Rem}{\beta\N\setminus\N}
+\newcommand{\Sm}{\mathcal{S}}
+\newcommand{\CZ}{C(\Zhat,\Laur)}
+\newcommand{\Cont}[2]{C(#1,#2)}
+\newcommand{\Phimap}{\Phi}
+\newcommand{\Fa}{\mathsf{F}_a}
+\newcommand{\Fb}{\mathsf{F}_b}
+\newcommand{\afm}{\widehat{a}}
+\newcommand{\Int}{\mathrm{Int}}
+\DeclareMathOperator{\val}{val}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\Gs}{G}
+\DeclareMathOperator{\PQ}{PQ}
+\DeclareMathOperator{\dgr}{deg}
+% --- the beta/gamma layers ---
+\newcommand{\B}{\mathcal{B}}
+\newcommand{\gInf}[1]{\gamma_\infty(#1)}
+\newcommand{\SB}[1]{\mathcal{S}(#1)}
+\newcommand{\Sb}{\mathcal{S}^{\beta}}
+\newcommand{\U}{\mathfrak{u}}
+\newcommand{\fract}[1]{\{#1\}}
+\newcommand{\code}[1]{\texttt{#1}}
+\DeclareMathOperator{\EP}{EP}
+\DeclareMathOperator{\ThreadClass}{ThreadClass}
+\DeclareMathOperator{\realPQ}{realPQ}
+\DeclareMathOperator{\pval}{pval}
+
+% --- robust part headings (amsart has no \part) ---
+\newcounter{fdpartctr}
+\renewcommand{\thefdpartctr}{\Roman{fdpartctr}}
+\makeatletter
+\newcommand{\fdpart}[1]{%
+  \refstepcounter{fdpartctr}%
+  \par\bigskip
+  {\centering\large\bfseries Part \thefdpartctr.\ #1\par}%
+  \nopagebreak\medskip}
+\newcommand{\fdpartstar}[1]{%
+  \par\bigskip
+  {\centering\large\bfseries #1\par}%
+  \nopagebreak\medskip}
+\makeatother
+
+\title{Continued fractions with quasi--polynomial partial quotients:\\
+a machine--checked development, from the profinite isomorphism\\
+to the parametrized governing--structure theorem}
+\author{}
+\date{Consolidated source, synchronized with the Lean~4 / Mathlib formalization}
+
+\begin{document}
+\begin{abstract}
+A real sequence $(a_n)$ has \emph{asymptotically polynomial partial quotients}
+if, for each fixed depth $m$, the $m$--th partial quotient of $a_n$ is
+eventually a quasi--polynomial function of $n$ (with the convention that
+super--polynomial growth at some depth imposes no condition at deeper levels).
+This paper records, for a human reader, a complete machine--checked development
+of the resulting theory in Lean~4 on top of Mathlib. It has three strata,
+unified by a single isomorphism, of which each stratum is an instance.
+
+\emph{The profinite base} identifies the ring $\Sm/\!\sim$ of asymptotic
+equivalence classes of such sequences with the purely algebraic ring
+$\CZ$ of continuous families of formal Laurent series over the profinite
+completion $\Zhat$ of $\Z$. \emph{The Stone--\v Cech member} lifts the
+identification to the growth $\Rem$, where governance is per--ultrafilter and
+periodicity is dropped. \emph{The parametrized governing--structure theorem}
+subsumes both: for every Boolean algebra $\B$ of subsets of $\N$ containing the
+eventually periodic sets it produces an isomorphism
+$\SB\B/\ker\Phi_\B\simeq C(\gInf\B,\Laur)$ over the free spectrum $\gInf\B$,
+recovers the profinite and Stone--\v Cech theorems as the two endpoints
+$\B=\EP$ and $\B=\mathcal P(\N)$, is functorial in $\B$, and admits a first new
+instance at the Beatty level $\B_{\sqrt2}$ with a certified strict chain
+$\SB{\EP}\subsetneq\SB{\B_{\sqrt2}}\subsetneq\SB{\mathcal P(\N)}$.
+
+We give the definitions in the form that survived mechanization, the theorems in
+the form in which they were proved, the corrections that verification forced on
+the original design, and the expansions of one--line sketches into real lemmas.
+An application recovers the collective unboundedness of partial quotients of the
+algebraic family $((n+1)/n)^{\alpha}$, $\alpha\in\Q\setminus\Z$.
+An appendix cross--references every named result with its Lean identifier, and a
+verification section reproduces the verbatim axiom audits: the governance--ring
+isomorphisms, the Stone--\v Cech and parametrized theorems, the endpoint
+identifications, and the strict chain all depend only on \code{propext},
+\code{Classical.choice}, and \code{Quot.sound}. Every result of all three parts
+is mechanized on these standard axioms; in particular the converse direction of
+the partial--quotient description at the profinite base is machine--checked
+(\code{SCF\_TR'\_eq\_govGenSubring}, via the germ/coherence/continuous--family
+route of \code{Forward/Part3*}), so the estate contains no load--bearing
+\code{sorry}. The retired file \code{RequestProject/ConverseBridge.lean} preserves
+only historical documentation of a superseded formulation, whose \code{sorry}ed
+statements lie outside every dependency cone.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{On this document.}
+This is a consolidated, human--readable account of a development carried out
+across many sessions and now assembled in one estate. It supersedes the separate
+design and revision notes it draws on: the transcription of the source article
+on the profinite base; the design documents for the Stone--\v Cech member and
+for the parametrized theory; and the machine--checked revision of the latter.
+The mathematics is presented at the level of statements and preferred proofs,
+with each named result cross--referenced to the Lean declaration that certifies
+it (Appendix~\ref{s:dict}). Throughout, the guiding principle is fidelity to
+what the verification actually established~---~including where it \emph{corrected}
+the original design, and where a one--clause sketch became a substantial lemma.
+
+% ===========================================================================
+\section{Introduction}\label{s:intro}
+% ===========================================================================
+
+\subsection{The phenomenon}
+Continued fractions are notoriously unstable: a small perturbation of a real
+number can drastically alter its partial quotients. One does not ordinarily
+expect the partial quotients $\PQ_m(x_n)$ of a parametrized sequence $x_n$ to
+depend on $n$ in any regular way. The following examples suggest otherwise for an
+important class of sequences.
+
+\begin{example}\label{b:ex-zeta3}
+Let $R_N=\sum_{k=N+1}^{\infty}k^{-3}$, the tail of the defining series for
+$\zeta(3)$. The Euler--Maclaurin expansion
+$R_N\sim\tfrac1{2N^2}-\tfrac1{2N^3}+\tfrac14 N^{-4}-\tfrac1{12}N^{-6}+\cdots$
+diverges for every fixed $N$, yet governs $R_N$ asymptotically to all orders and
+has rational coefficients. Direct computation gives, for all large $N$,
+\[
+\PQ_1(R_N)=2N^2+2N,\qquad \PQ_2(R_N)=1,\qquad \PQ_3(R_N)=6N^2+6N+7,
+\]
+and at deeper levels quasi--polynomials of growing modulus. The rationality of
+the asymptotic coefficients is precisely what forces this polynomial structure.
+\end{example}
+
+\begin{example}\label{b:ex-cos}
+For $x_n=\cos(1/n)$, the Taylor series $1-\tfrac1{2n^2}+\tfrac1{24n^4}-\cdots$
+has rational coefficients; $\PQ_1(x_n)=1$, $\PQ_2(x_n)=2n^2-1$ for large $n$, and
+$\PQ_3(x_n)$ is a quasi--polynomial of modulus $6$.
+\end{example}
+
+\subsection{The three strata}
+Write $\Sm$ for the set of sequences with asymptotically polynomial partial
+quotients, and declare $(a_n)\sim(b_n)$ when $a_n-b_n=o(n^{-k})$ for all $k>0$.
+The development identifies $\Sm/\!\sim$ with a ring of algebraic data in three
+successively more general settings.
+
+\begin{itemize}
+\item \emph{The profinite base} (Part~\ref{s:part-base}). When the partial
+quotients are governed \emph{residue class by residue class}, the governing data
+is a continuous family of Laurent series over the profinite completion
+$\Zhat=\varprojlim_M\Z/M!\Z$, and
+$\Sm/\!\sim\ \cong\ \CZ$
+(Theorem~\ref{b:thm-main}, Lean \code{theorem\_4\_4\_TR}).
+\item \emph{The Stone--\v Cech member} (Part~\ref{s:part-beta}). Dropping
+periodicity and governing only by \emph{finitely many polynomials per depth}
+replaces $\Zhat$ by the Stone--\v Cech growth $\Rem$, whose points are the free
+ultrafilters on $\N$, and
+$\Sb/\!\sim\ \cong\ \Cont{\Rem}{\Laur}$
+(Theorem~\ref{n:thm-beta}, Lean \code{theorem\_4\_4\_beta}).
+\item \emph{The parametrized theorem} (Part~\ref{s:part-gamma}). Both are
+instances of one theorem, parametrized by a Boolean algebra $\B$ of subsets of
+$\N$ containing the eventually periodic sets. To $\B$ one attaches a compact
+\emph{free spectrum} $\gInf\B$ and a resolution space $\SB\B$, and
+$\SB\B/\ker\Phi_\B\ \simeq\ C(\gInf\B,\Laur)$
+(Theorem~\ref{g:thm-gamma}, Lean \code{theorem\_gamma}). The two endpoints
+$\B=\EP$ (eventually periodic sets) and $\B=\mathcal P(\N)$ recover the profinite
+and Stone--\v Cech theorems respectively; the intermediate Beatty structure
+$\B_{\sqrt2}$ is the first genuinely new instance, and the inclusions
+$\SB{\EP}\subsetneq\SB{\B_{\sqrt2}}\subsetneq\SB{\mathcal P(\N)}$ are both strict
+(Theorem~\ref{g:thm-chain}).
+\end{itemize}
+
+\subsection{The nature of the isomorphism}
+The target rings are purely algebraic: compatible systems of formal Laurent
+series indexed by a compact space. The source ring is defined through the highly
+nonlinear Gauss map on actual real numbers. What the isomorphism reveals is that
+the analytic Gauss map on sequences and the \emph{formal} Gauss map on Laurent
+series are, through the governing family map, the same operation
+(Theorem~\ref{b:thm-gauss-iso}). The analytic bridge is a formal stability
+theorem (Theorem~\ref{b:thm-formal-stability}); the global control is a
+degree--growth lemma (Lemma~\ref{b:lem-pointwise-degree}) made uniform by
+compactness (Lemma~\ref{b:lem-uniform-degree}).
+
+\subsection{Scope of the machine verification}\label{ss:scope}
+The Lean estate is a single project (toolchain \code{leanprover/lean4:v4.28.0},
+Mathlib) with four libraries: \code{RequestProject} (the profinite base),
+\code{Forward} (shared machinery and the certified profinite endpoint
+\code{theorem\_4\_4\_TR}), \code{Beta} (the Stone--\v Cech member), and
+\code{Gamma} (the parametrized theory). We state up front, and repeat in
+Section~\ref{s:audit}, exactly what is and is not machine--checked.
+
+\begin{remark}[Scope]\label{b:rmk-scope}
+The following are verified \emph{sorry}--free on the standard axioms
+\code{propext}, \code{Classical.choice}, \code{Quot.sound}: the governance--ring
+isomorphism $\Sm/\!\sim\ \cong\ \CZ$ in its governance formulation
+(Definition~\ref{b:def-governance}); the forward half of the partial--quotient
+identification (every sequence governed by an irrational Laurent series is a
+continued fraction whose partial quotients are, on each residue class of an
+adapted schedule, eventually exactly integer--valued $\Q$--polynomials with the
+degree--growth condition~(C); Lean \code{realPQ\_forward\_corrected\_allResidues});
+the Stone--\v Cech theorem (Theorem~\ref{n:thm-beta}); the whole parametrized
+theory of Part~\ref{s:part-gamma}, including the endpoint identifications and the
+strict chain; and the application of Section~\ref{s:application}. The
+\emph{converse} of Proposition~\ref{b:prop-governing-family}
+(Definition~\ref{b:def-S} $\Rightarrow$ governance)~---~that every sequence
+satisfying the corrected partial--quotient description~---~arm~(A) at all depths
+with condition~(C)~---~is governed by a continuous family over $\Zhat$~---~is
+\emph{also machine--checked}, on the same standard axioms. It is the certified
+\code{Forward/Part3*} route: the germ construction and coherence
+(\code{part3\_germ\_coherence}), the continuous family
+(\code{part3\_continuous\_family}), and the membership
+\code{correctedDef32TR'\_mem\_govGenSubring}, culminating in the space equality
+\code{SCF\_TR'\_eq\_govGenSubring} (\code{Forward/Part3Final.lean}). Its
+convergence step is exactly where condition~(C) is used, and without~(C) the
+converse is false (Remark~\ref{b:rmk-sqrt2}). Consequently the transport of the
+isomorphism to the partial--quotient space is verified outright in \emph{both}
+inclusions. The file \code{RequestProject/ConverseBridge.lean} is a
+\emph{retired} earlier route to this same converse: it is superseded by
+\code{Forward/Part3*}, its statements lie outside every dependency cone (only
+\code{Forward/PerClass.lean} imports it, and no headline theorem's
+\code{\#print axioms} names \code{sorryAx}), and its sole \code{sorry} token sits
+inside a commented--out, deliberately preserved \emph{false} statement (the
+original \code{C4\_governs\_on\_class}, refuted by a non--constant--family
+counterexample). It is kept only as historical documentation.
+\end{remark}
+
+\subsection{Organization}
+Part~\ref{s:part-base} develops the profinite base: the formal Gauss map
+(Section~\ref{s:formal}), sequences and the governing family map
+(Section~\ref{s:sequences}), the two rings and the isomorphism theorem
+(Section~\ref{s:tworings}), degree growth and compactness
+(Section~\ref{s:degree}), the proof (Section~\ref{s:proof}), the application
+(Section~\ref{s:application}), and the categorical framework
+(Section~\ref{s:gauss}). Part~\ref{s:part-beta} is the Stone--\v Cech member.
+Part~\ref{s:part-gamma} is the parametrized theory and its instances.
+Section~\ref{s:corrections} consolidates the corrections and expansions;
+Section~\ref{s:audit} is the verification methodology and axiom audit;
+Appendix~\ref{s:dict} is the dictionary of Lean identifiers.
+
+% ###########################################################################
+\fdpart{The profinite base}\label{s:part-base}
+% ###########################################################################
+
+% ===========================================================================
+\section{The formal Gauss map on Laurent series}\label{s:formal}
+% ===========================================================================
+
+Let $\Laur$ be the field of formal Laurent series $\sum_{k\ge k_0}c_kt^k$ over
+$\Q$, with $t$--adic valuation $\val(f)=\min\{k:c_k\ne0\}$ and absolute value
+$\|f\|_t=2^{-\val(f)}$; with this absolute value $\Laur$ is a complete valued
+field.
+
+\begin{definition}[Quasi--polynomial, \code{IsQuasiPoly}]\label{b:def-quasipoly}
+A function $f:\Zpos\to\Z$ is a \emph{quasi--polynomial of period $D$} if there
+are $f_0,\dots,f_{D-1}\in\Q[x]$, each integer--valued on its residue class, with
+$f(n)=f_r(n)$ whenever $n\equiv r\pmod D$. Its degree is $\max_r\dgr f_r$.
+\end{definition}
+
+\begin{lemma}[Floor of a rational polynomial, \code{floor\_isQuasiPoly}]
+\label{b:lem-floor-quasipoly}
+Let $P\in\Q[x]$ and let $D$ be the lcm of the denominators of its coefficients.
+On each residue class $r\pmod D$ the fractional part $\fract{P(n)}$ is constant,
+so $\lfloor P(n)\rfloor=P(n)-\fract{P(r)}$ is a rational--coefficient polynomial
+taking integer values on the class; hence $n\mapsto\lfloor P(n)\rfloor$ is a
+quasi--polynomial of period dividing $D$.
+\end{lemma}
+
+\begin{corollary}[The ordered floor, \code{corollary\_2\_3}]\label{b:cor-floor-tail}
+Let $F(n)=P(n)+Q(1/n)$ with $P\in\Q[x]$ and $0\ne Q\in t\Q[[t]]$. Then for all
+large $n$: if $P(n)\notin\Z$ then $\lfloor F(n)\rfloor=\lfloor P(n)\rfloor$; and
+if $P(n)\in\Z$ then $\lfloor F(n)\rfloor=P(n)$ or $P(n)-1$ according as the
+leading coefficient of $Q$ is positive or negative.
+\end{corollary}
+
+\begin{remark}[The sign correction is the crux]\label{b:rmk-sign}
+The ``$-1$'' correction when $P(n)\in\Z$ and the positive--exponent tail $Q$ has
+\emph{negative} leading coefficient is easy to overlook but essential: it is the
+$t$--infinitesimal ordering on $\Laur$. A naive ``round the constant term'' floor
+disagrees with the true floor exactly at those residue--class/depth combinations
+where $P(n)\in\Z$ and $Q$ starts negative, and this does occur along the formal
+continued fraction of genuinely irrational series~---~already at depth~$1$ of
+$R_N$ (Example~\ref{b:ex-phi-RN}) and of $(1+t)^{1/3}$. This interaction was the
+single most error--prone point of the formalization.
+\end{remark}
+
+\begin{definition}[Formal floor and formal Gauss map,
+\code{ofloorG}, \code{ogaussG}]\label{b:def-formal-floor}
+For $F=P+Q$ as above, the \emph{formal floor} $\lfloor F\rfloor$ is the
+quasi--polynomial of Corollary~\ref{b:cor-floor-tail} (with the sign correction),
+the \emph{formal fractional part} is $\fract F(n)=F(n)-\lfloor F\rfloor(n)$, and
+the \emph{formal Gauss map} is $\Gs(F)(n)=1/\fract F(n)$. The procedure
+terminates at stage $m$ if $\Gs^{m-1}(F)$ is a polynomial.
+\end{definition}
+
+\begin{construction}[Formal continued fraction,
+\code{formalPartialQuotient}]\label{b:constr-cf}
+The \emph{formal partial quotients} of $F$ are $\afm_m(n)=\lfloor\Gs^m(F)(n)\rfloor$.
+Each is eventually a quasi--polynomial, positive for $m\ge1$; the formal
+continued fraction $F(n)=[\afm_0(n);\afm_1(n),\dots]$ terminates iff $F\in\Q(t)$
+(Proposition~\ref{b:prop-bounded-degree}, Lemma~\ref{b:lem-pointwise-degree}).
+\end{construction}
+
+\begin{remark}[Partial quotients are genuine quasi--polynomials]\label{b:rmk-period}
+Even when $F$ is a single Laurent series, its formal partial quotients need not be
+single polynomials: the floor is taken residue class by residue class, so
+$\afm_m$ is in general a quasi--polynomial of period $>1$ (for $(1+t)^{1/q}$, the
+depth--$1$ partial quotient has period $q$). This is why the target of the
+governing family map is $\CZ$~---~\emph{families} indexed by $\Zhat$~---~and not a
+single Laurent series, and it is what makes the application of
+Section~\ref{s:application} genuinely per--residue.
+\end{remark}
+
+% ===========================================================================
+\section{Sequences and the governing family map}\label{s:sequences}
+% ===========================================================================
+
+\begin{definition}[Poincar\'e governance, \code{Governs}, \code{pval}]
+\label{b:def-governance}
+A real sequence $(a_n)$ is \emph{governed} by $f=\sum_{k\ge k_0}c_kt^k\in\Laur$
+on the class $n\equiv r\pmod M$ if for every $N\ge k_0$,
+$a_n=\sum_{k=k_0}^{N}c_kn^{-k}+O(n^{-N-1})$ as $n\to\infty$ along the class. Here
+$\pval(f,N,n)=\sum_{k\le N}c_kn^{-k}$ is the truncated evaluation.
+\end{definition}
+
+\begin{definition}[The sequence space, \code{CorrectedDef32}]\label{b:def-S}
+$\Sm$ consists of the sequences $(a_n)$ such that, along a coherent modulus
+schedule $D_0\mid D_1\mid\cdots$, at each residue class exactly one holds at each
+depth $m$:
+\begin{itemize}
+\item[\textup{(A)}] \emph{Polynomial case.} $\PQ_m(a_n)=p_{m,r}(n)$ eventually on
+the class for polynomials $p_{m,r}\in\Q[x]$ integer--valued on the class
+(positive for $m\ge1$), and the condition holds at all deeper depths there.
+\item[\textup{(B)}] \emph{Super--polynomial case.} $n\mapsto\PQ_m(a_n)$ grows
+faster than every polynomial on the class; nothing is imposed at deeper depths.
+\end{itemize}
+On every class where (A) holds at \emph{every} depth we require the
+degree--growth condition
+\[
+\textup{(C)}\qquad
+\sum_{j\le m}\dgr p_{j,r}\xrightarrow[m\to\infty]{}\infty
+\quad\textup{(equivalently, infinitely many $p_{j,r}$ have positive degree).}
+\]
+\end{definition}
+
+\begin{remark}[Condition (C) cannot be dropped]\label{b:rmk-sqrt2}
+Condition~(C) is new relative to the source article, whose statement was
+therefore too permissive. Take $a_n\equiv\sqrt2$, with continued fraction
+$[1;2,2,2,\dots]$: every partial quotient is a constant integer polynomial, so
+(A)/(B) alone would place $(a_n)$ in $\Sm$. But any governing Laurent series
+would have constant term $\sqrt2\notin\Q$, so $(a_n)$ has no governing family and
+the governing map is undefined on it; the convergent Laurent series are constants
+in $t$, so consecutive $t$--adic gaps equal $1$ and never form a Cauchy sequence.
+Condition~(C) excludes exactly such classes ($\dgr p_{j,r}=0$ for all $j$),
+restoring $\Sm=\{\text{governed sequences}\}$. It is the continued--fraction
+shadow of ``the governing series is irrational''
+(Lemma~\ref{b:lem-pointwise-degree}) and imposes no algebraic hypothesis.
+\end{remark}
+
+\subsection{The formal stability theorem}
+Two elementary error--propagation lemmas underlie the bridge between the analytic
+and the formal layers.
+
+\begin{lemma}[Floor stability, \code{floor\_stability}]\label{b:lem-floor-stab}
+If $x_n=y_n+O(n^{-N})$ and $\dist(y_n,\Z)\ge c\,n^{-M}$ eventually with $N>M$,
+then $\lfloor x_n\rfloor=\lfloor y_n\rfloor$ eventually.
+\end{lemma}
+
+\begin{lemma}[Inversion stability, \code{inversion\_stability}]
+\label{b:lem-inv-stab}
+If $x_n=A_n+\varepsilon_n$ with $|\varepsilon_n|\le Cn^{-\alpha}$ and
+$|A_n|\ge c\,n^{-\beta}$, then $1/x_n=1/A_n+O(n^{-(\alpha-2\beta)})$.
+\end{lemma}
+
+\begin{proposition}[Bounded degree implies rationality,
+\code{terminates\_iff\_isRat\_uncond}]\label{b:prop-bounded-degree}
+If the formal partial quotient degrees of $f\in\Laur$ are eventually zero, then
+$f\in\Q(t)$: beyond that point the partial quotients are rational constants, and
+the formal Gauss map on a positive rational terminates in finitely many steps.
+\end{proposition}
+
+\begin{theorem}[Formal stability,
+\code{full\_stability\_i}, \code{formal\_cont\_value}]
+\label{b:thm-formal-stability}
+Let $(a_n)\in\Sm$ be governed on $n\equiv r\pmod M$ by $L\in\Laur$, with formal
+partial quotients $\afm_m$ and convergent denominators $Q_{J,r}$ of degree
+$e_J$. Then:
+\begin{itemize}
+\item[\textup{(i)}] for each $m$ there is $N$ with $\PQ_m(a_n)=\afm_m(n)$ for all
+large $n\equiv r\pmod M$;
+\item[\textup{(ii)}] $\displaystyle a_n-C_J(a_n)=\frac1{Q_{J,r}(n)Q_{J+1,r}(n)}
+=O(n^{-2e_J})$, the convergent error.
+\end{itemize}
+\end{theorem}
+
+\begin{proof}[Idea]
+Part~(ii) is the classical continued--fraction identity applied to the polynomial
+denominators. Part~(i) is an induction on $m$ with an explicit error budget:
+the convergent error of Step~(ii) feeds Lemma~\ref{b:lem-inv-stab} at each
+inversion and Lemma~\ref{b:lem-floor-stab} at each floor, the base case being the
+ordered floor of Corollary~\ref{b:cor-floor-tail}. The required initial precision
+$N_0(m)$ grows at most linearly in $m$, so no divergence occurs
+(\code{FormalStabilityFull}).
+\end{proof}
+
+\subsection{The governing family map}
+The profinite completion is $\Zhat=\varprojlim_M\Z/M!\Z$, with basic clopens
+$U_{k,M}=\{r:r_M\equiv k\pmod{M!}\}$; a map $\Zhat\to X$ is continuous iff locally
+constant, and $\Zpos$ embeds densely.
+
+\begin{proposition}[Governing family, \code{Governs.exists}, \code{Governs.unique}]
+\label{b:prop-governing-family}
+For each $(a_n)\in\Sm$ there is a unique continuous $\Fa:\Zhat\to\Laur$ with
+$\Fa(r)$ governing $a_n$ on the class of $r$; it is locally constant, of value
+the Laurent expansion of the $J$--th convergent $P_{J,k}/Q_{J,k}$ on $U_{k,M_J}$.
+\end{proposition}
+
+\begin{proof}[Idea]
+\emph{Convergence.} On a class carrying case~(B)/termination the local values are
+eventually constant. On a class where (A) holds at every depth, condition~(C)
+gives $\dgr Q_{J,k}\to\infty$, so the successive Laurent values are $t$--adically
+Cauchy and converge by completeness. (Without~(C) this step fails,
+Remark~\ref{b:rmk-sqrt2}.) \emph{Governance} uses only the convergent bound
+(Theorem~\ref{b:thm-formal-stability}(ii)) and condition~(C).
+\emph{Continuity/uniqueness} are local constancy and density of $\Zpos$.
+\end{proof}
+
+\begin{definition}[Governing family map, \code{govGenPhi}]\label{b:def-Phi}
+$\Phimap:\Sm\to\CZ$, $(a_n)\mapsto\Fa$.
+\end{definition}
+
+\begin{example}[The map for $R_N$, \code{realPQ\_one\_RTail}]\label{b:ex-phi-RN}
+For $R_N$ the governing family is the constant $L(t)=\tfrac12t^2-\tfrac12t^3+\tfrac14t^4-\tfrac1{12}t^6+\cdots$.
+Since $\val(L)=2$, $\afm_0=0$; inverting, $1/L=2t^{-2}+2t^{-1}+1-\tfrac16t^2+\cdots$,
+i.e.\ $2N^2+2N+1-\tfrac1{6N^2}+\cdots$ in $N=1/t$. The polynomial part
+$2N^2+2N+1$ is an integer and the tail starts \emph{negative}, so by
+Corollary~\ref{b:cor-floor-tail} we subtract one:
+$\afm_1(N)=2N^2+2N$, matching Example~\ref{b:ex-zeta3}; then $\afm_2=1$,
+$\afm_3=6N^2+6N+7$. This transparent recomputation via the sign correction
+replaces a self--contradictory passage in the source article
+(Section~\ref{s:corrections}).
+\end{example}
+
+% ===========================================================================
+\section{The two rings and the isomorphism theorem}\label{s:tworings}
+% ===========================================================================
+
+The ring $\CZ$ (pointwise operations) is commutative; since $\Zhat$ is compact
+and totally disconnected, each element is a locally constant, i.e.\ compatible,
+system of Laurent series indexed by residue classes.
+
+On the sequence side, $(a_n)\sim(b_n)$ iff $a_n-b_n=o(n^{-k})$ for all $k$
+(\code{AsymEquiv}); by Proposition~\ref{b:prop-governing-family} this is
+equivalent to $\Fa=\Fb$. Asymptotic equivalence is a congruence
+(\code{asymEquiv\_add}, \code{asymEquiv\_mul}): the polynomially bounded
+sequences form a ring, the sequences that are $o(n^{-k})$ for all $k$ an ideal,
+and $\sim$ is the induced congruence on $\Sm$.
+
+\begin{theorem}[Isomorphism theorem, \code{theorem\_4\_4\_TR}]\label{b:thm-main}
+The governing family map induces a ring isomorphism
+$\overline\Phimap:\Sm/\!\sim\ \xrightarrow{\ \cong\ }\ \CZ$. It is well defined
+and injective ($(a_n)\sim(b_n)\iff\Fa=\Fb$; $\Fa=0\iff(a_n)\sim0$), a ring
+homomorphism ($\mathsf F_{a+b}=\Fa+\Fb$, $\mathsf F_{ab}=\Fa\cdot\Fb$), and
+surjective (every $L\in\CZ$ is realized). In the Lean sources the isomorphism is
+carried on the literal subring of sequences underlying the certified
+continued--fraction space (\code{SCFSubringTR}), and equivalently on its
+governance formulation (\code{govGenSubring}), the two being identified by
+\code{SCF\_TR'\_eq\_govGenSubring}.
+\end{theorem}
+
+The proof occupies Sections~\ref{s:degree}--\ref{s:proof}. (See
+Remark~\ref{b:rmk-scope}: the isomorphism over the governance ring is
+sorry--free, and its transport to the partial--quotient space is
+machine--checked in both inclusions~---~the reverse inclusion is the certified
+converse \code{SCF\_TR'\_eq\_govGenSubring} of \code{Forward/Part3*}.)
+
+% ===========================================================================
+\section{Degree growth and compactness}\label{s:degree}
+% ===========================================================================
+
+\begin{lemma}[Rational constant exhaustion, \code{lemma\_5\_1}]\label{b:lem-rat-const}
+If $f\in\Laur$ is irrational and $\Gs^m(f)=c+g$ with $c\in\Q_{>0}$ and
+$0\ne g\in t\Q[[t]]$, then within $\ell(c)$ further Gauss steps ($\ell(c)$ the
+continued--fraction length of $c$) a formal partial quotient of positive degree
+appears: the rational part is exhausted, after which the nonzero tail $g$
+dominates the next inversion.
+\end{lemma}
+
+\begin{lemma}[Pointwise degree growth, \code{lemma\_5\_2}]\label{b:lem-pointwise-degree}
+If $f\in\Laur$ is irrational then $\sum_{j\le J}e_j\to\infty$: every run of
+degree--zero partial quotients has finite length, and the continued fraction does
+not terminate, so infinitely many $e_j$ are positive.
+\end{lemma}
+
+\begin{lemma}[Uniform degree growth, \code{lemma\_5\_3}]\label{b:lem-uniform-degree}
+For $L\in\CZ$ and every $M$ there is $K=K(M)$, uniform in $r$, with
+$\sum_{j\le K}e_j(r)>M$ for all $r\in\Zhat$. Each $e_j$ is locally constant, so
+the pointwise bounds define open sets whose nested union covers $\Zhat$;
+compactness extracts a uniform $K$. Without compactness $K(r)$ could be unbounded
+across branches.
+\end{lemma}
+
+\begin{corollary}[\code{corollary\_5\_4}]\label{b:cor-uniform-min}
+For $L^a,L^b\in\CZ$ and any $M$ there is $K$ with
+$\min\bigl(\sum_{j\le K}e_j(r),\sum_{j\le K}f_j(r)\bigr)>M$ for all $r$.
+\end{corollary}
+
+% ===========================================================================
+\section{Proof of the isomorphism theorem}\label{s:proof}
+% ===========================================================================
+
+The proof has four steps: homomorphism (algebraic), sufficient precision
+(compactness), closure and surjectivity (formal stability), and the rational
+branch case.
+
+\begin{proposition}[Homomorphism, \code{govGenPhi}]\label{b:prop-hom}
+$\Phimap$ is a well--defined injective ring homomorphism: Poincar\'e expansions
+add and multiply termwise, so $\mathsf F_{a+b}=\Fa+\Fb$ and
+$\mathsf F_{ab}=\Fa\cdot\Fb$ pointwise on $\Zhat$, and $(a_n)\sim(b_n)\iff\Fa=\Fb$.
+\end{proposition}
+
+\begin{lemma}[Laurent multiplication and rationality,
+\code{mul\_isRat\_iff}, \code{isRat\_of\_mul\_right}]\label{b:lem-laurent-mult}
+For $L^a\ne0$ in the field $\Laur$: $L^aL^b\in\Q(t)$ iff $L^b\in\Q(t)\cdot(L^a)^{-1}$.
+In particular the product of an irrational series with a nonzero \emph{rational}
+one is irrational, which is the only closure fact used in the proof.
+(This corrects a false claim in the source article that irrationals are closed
+under products; the counterexample is $f\cdot f^{-1}=1$, cf.\
+Section~\ref{s:corrections}.)
+\end{lemma}
+
+\begin{lemma}[Sufficient precision, \code{lemma\_6\_3}]\label{b:lem-sufficient}
+For $(a_n),(b_n)\in\Sm$ with $\Fa+\Fb\in\CZ$ and each $J$ there is $K=K(J)$,
+uniform in $r$, with
+$2\sum_{j<J}d^+_j(r)+d^+_J(r)<2\min(\sum_{j\le K}e_j(r),\sum_{j\le K}f_j(r))$,
+where $d^+_j,e_j,f_j$ are the degrees for $\Fa+\Fb$, $\Fa$, $\Fb$. (The left side
+is locally constant hence bounded; apply Corollary~\ref{b:cor-uniform-min}.)
+\end{lemma}
+
+\begin{theorem}[Closure and realization, \code{theorem\_6\_4\_add},
+\code{theorem\_6\_4\_mul}]\label{b:thm-closure}
+For $(a_n),(b_n)\in\Sm$ with $\Fa+\Fb\in\CZ$ there is $(c_n)\in\Sm$ with
+$\Phimap((c_n))=\Fa+\Fb$ and $(a_n+b_n)\sim(c_n)$; likewise for products.
+\end{theorem}
+
+\begin{proof}[Idea]
+Define $c_n$ from $(\Fa+\Fb)$ on each residue class and prove
+$\PQ_J(a_n+b_n)=\PQ_J(c_n)$ by induction on $J$. At each depth the target
+interval for $\PQ_J$ has width $\asymp n^{-2\sum_{j<J}d^+_j-d^+_J}$, while the sum
+of the two convergent errors is $O(n^{-D})$ with
+$D=2\min(\sum_{j\le K}e_j,\sum_{j\le K}f_j)$; Lemma~\ref{b:lem-sufficient} makes
+$D$ exceed the interval exponent, so the sum lands in the interval and its
+$J$--th partial quotient matches the formal prediction. The rational branches are
+handled directly by Proposition~\ref{b:prop-hom}.
+\end{proof}
+
+\begin{lemma}[Gluing, \code{lemma\_6\_5}]\label{b:lem-gluing}
+Every $L\in\CZ$, locally constant with modulus $M$, is realized: setting
+$c_n=L(r_{M!})(1/n)$ on $n\equiv k\pmod{M!}$ gives $(c_n)\in\Sm$ with
+$\Phimap((c_n))=L$ (Construction~\ref{b:constr-cf} and
+Proposition~\ref{b:prop-governing-family}). This completes surjectivity.
+\end{lemma}
+
+\begin{proof}[Proof of Theorem~\ref{b:thm-main}]
+Homomorphism and injectivity are Proposition~\ref{b:prop-hom}; closure is
+Theorem~\ref{b:thm-closure} together with the rational branch case; surjectivity
+is Lemma~\ref{b:lem-gluing}. The isomorphism is provable in ZF (compactness of
+$\Zhat$ is K\"onig's lemma); an explicit inverse on sequences rather than classes
+needs dependent choice.
+\end{proof}
+
+% ===========================================================================
+\section{Application to algebraic numbers}\label{s:application}
+% ===========================================================================
+
+\begin{construction}[Branch Gauss tower, \code{btower}, \code{bfract},
+\code{bfloorVal}]\label{b:constr-branch}
+A \emph{branch datum} for $L\in\Laur$ is a refining schedule $D_0\mid D_1\mid\cdots$
+with a coherent residue thread $b_0,b_1,\dots$ (a point of $\Zhat$) each $D_m$ a
+floor period of the depth--$m$ tower series. The \emph{branch Gauss tower}
+$(L_m)$ runs the Gauss map along the thread, subtracting the branch formal floor
+(with the sign correction of Corollary~\ref{b:cor-floor-tail}, per class) and
+inverting. For irrational $L$ the branch fractional part is nonzero with positive
+leading coefficient at every depth, so the branch formal floor is a genuine
+integer--valued polynomial on the class.
+\end{construction}
+
+\begin{theorem}[Per--residue stability, \code{per\_residue\_stability}]
+\label{b:thm-per-residue}
+Along a branch datum for the governing series $L$ of $(a_n)\in\Sm$, the real
+partial quotient $\PQ_J(a_n)$ equals the branch formal floor value $r_J(n)$ for
+all large $n$ in the class $n\equiv b_J\pmod{D_J}$.
+\end{theorem}
+
+\begin{lemma}[Branch degree, \code{btower\_order\_infinitely\_neg},
+\code{exists\_adapted\_branch}]\label{b:lem-branch-degree}
+For irrational $L$ and any infinite $S\subset\Zpos$ there is a branch datum each
+of whose classes meets $S$ infinitely, along which infinitely many depths carry a
+branch formal floor of positive degree with positive leading coefficient.
+\end{lemma}
+
+\begin{theorem}[Collective unboundedness,
+\code{collective\_unboundedness\_ratPow\_unconditional}]\label{b:thm-collective}
+Let $\alpha\in\Q\setminus\Z$ and $a_n=((n+1)/n)^{\alpha}$. For any infinite
+$\{n_i\}\subset\Zpos$ there are infinitely many depths $J$ at which
+$\{\PQ_J(a_{n_i}):i\ge1\}$ is unbounded.
+\end{theorem}
+
+\begin{proof}[Idea]
+$(a_n)\in\Sm$ with constant governing family $L=(1+t)^{\alpha}$, algebraic of
+degree $q$ and irrational (non--trivial monodromy around $t=-1$). Cluster
+$\{n_i\}$ at a point of $\Zhat$ by interleaving Lemma~\ref{b:lem-floor-quasipoly}
+with the pigeonhole principle, giving a branch datum
+(Lemma~\ref{b:lem-branch-degree}) whose classes meet $\{n_i\}$ infinitely and
+along which infinitely many depths $J$ have $\dgr r_J>0$. By
+Theorem~\ref{b:thm-per-residue}, $\PQ_J(a_n)=r_J(n)\to+\infty$ along the class,
+so $\{\PQ_J(a_{n_i})\}$ is unbounded at each such $J$.
+\end{proof}
+
+\begin{remark}\label{b:rmk-algebraic}
+Each $a_{n_i}$ is algebraic of degree $q$; no algebraic irrational of degree
+$\ge3$ is known to have provably (un)bounded partial quotients. The result gives
+\emph{collective} unboundedness for the family at infinitely many specific
+depths, with no hypothesis on individual numbers~---~exactly the reach of the
+isomorphism theorem plus degree growth plus compactness. It says nothing about an
+individual $a_{n_i}$ at a fixed depth; that gap is the gap between the collective
+statement and the classical problem. The branch route is what makes the theorem
+unconditional for every non--integer rational $\alpha$; the previously formalized
+$\alpha=\pm\tfrac12$ case (\code{collective\_unboundedness\_half}) is the
+degenerate period--$1$ instance.
+\end{remark}
+
+% ===========================================================================
+\section{Gauss structures and functoriality}\label{s:gauss}
+% ===========================================================================
+
+The isomorphism preserves more than ring structure: it intertwines the two Gauss
+maps. We record the categorical framework, independent of the proofs above.
+
+\begin{definition}[Gauss structure, \code{GaussStructure}]\label{b:def-gauss}
+A \emph{Gauss structure} on a commutative ring $R$ is a designated integer
+subring $\mathcal O\subset R$, a floor $\lfloor\cdot\rfloor:R\to\mathcal O$ fixing
+$\mathcal O$, and a partial Gauss map $\Gs(x)=\{x\}^{-1}$ defined where the
+fractional part $\{x\}=x-\lfloor x\rfloor$ is invertible. A morphism
+(\code{GaussHom}) is a ring map preserving $\mathcal O$, floor, and Gauss map.
+\end{definition}
+
+Examples (\code{GaussExamples}, \code{Example96}): real continued fractions
+$(\R,\Z)$; formal Laurent series $(\Laur,\Q[t^{-1}])$; the family ring
+$(\CZ,\Cont{\Zhat}{\Q[t^{-1}]})$; the asymptotic sequence ring
+$(\Sm/\!\sim,\ \text{quasi--polynomial integer parts})$; $p$--adic Laurent
+series; and the rational function field.
+
+\begin{theorem}[Isomorphism of Gauss structures, \code{governingGaussIso}]
+\label{b:thm-gauss-iso}
+The governing family map $\Phimap:\Sm/\!\sim\ \to\ \CZ$ is an isomorphism in the
+category of Gauss structures: $\Phimap(\Gs(a))=\Gs(\Phimap(a))$ whenever defined.
+The analytic Gauss map on sequences and the formal Gauss map on Laurent series
+are the same operation through $\Phimap$; this is Theorem~\ref{b:thm-formal-stability}(i)
+read at every depth, with the integer subrings matched at depth $0$.
+\end{theorem}
+
+% ###########################################################################
+\fdpart{The Stone--\v Cech member}\label{s:part-beta}
+% ###########################################################################
+
+The profinite base governs partial quotients \emph{residue class by residue
+class}. Dropping the periodicity assumption~---~asking only that at each depth
+the partial quotient be governed by finitely many polynomials~---~replaces
+$\Zhat$ by the Stone--\v Cech growth. This part records the resulting theorem
+(Lean library \code{Beta}), whose whole point is that governance becomes
+\emph{per ultrafilter} and the coherence problem that dominated the profinite
+proof simply does not arise.
+
+% ===========================================================================
+\section{The remainder, per--ultrafilter governance, and $\Sb$}\label{s:beta}
+% ===========================================================================
+
+Work with the ultrafilters on $\N$ under the Stone topology. The
+\emph{remainder} (\code{Beta.Remainder}) is the closed subspace $\Rem$ of free
+(non--principal) ultrafilters, compact, with basic clopens
+$\widehat A=\{\U:A\in\U\}$. Three elementary facts are used throughout: a free
+ultrafilter contains no finite set; every $A\in\U$ is infinite; and for a
+\emph{finite} partition of a cofinite set, every free ultrafilter contains
+exactly one piece.
+
+\begin{definition}[Per--ultrafilter governance, \code{GovBeta}]\label{n:def-gov}
+For $g\in\Laur$ and $N\in\Z$, $\U$ governs $a$ by $g$ (\code{GovAtU}) when for
+every $N$ there is $C$ with
+$\{n\ge1:|a_n-\pval(g,N,n)|\le C\,n^{-(N+1)}\}\in\U$ (the set may depend on
+$N$: the per--order lesson, in filter form). For $F\in\Cont{\Rem}{\Laur}$,
+$\code{GovBeta}\,F\,a$ means $\code{GovAtU}\,\U\,(F\,\U)\,a$ for every
+$\U\in\Rem$; $\code{SGovBeta}$ is the set of sequences admitting such an $F$
+(carried as the subring \code{SgovBetaSubring}).
+\end{definition}
+
+\begin{remark}[No transfer step]\label{n:rmk-no-transfer}
+Finite range per coefficient is here a \emph{consequence} of continuity on the
+compact $\Rem$, not a hypothesis: ``finitely many polynomials per depth'' is
+structural. And there is no analogue of the profinite development's
+transfer--to--$\code{ofNat}\,n$ step, because \code{GovBeta} is per--ultrafilter
+by definition; the glue that required the coherence transfer at $\Zhat$ does not
+arise.
+\end{remark}
+
+\begin{definition}[The resolution space, \code{SBeta}]\label{n:def-Sbeta}
+$\U\in\Rem$ is \emph{resolved} for $(a_n)$ (\code{ResolvedU}) if either
+\begin{itemize}
+\item[\textup{(A)}] for every depth $m$ there are $S\in\U$ and polynomials
+$p_0,\dots,p_m\in\Q[x]$ integer--valued on $S$ (positive for $j\ge1$) with
+$\realPQ_j(a_n)=p_j(n)$ eventually on $S$, and condition~(C): the canonical
+polynomials satisfy $\sum_{j\le m}\dgr p_j\to\infty$ (\code{ArmAU},
+\code{CondCU}); \emph{or}
+\item[\textup{(B)}] there is $P/Q\in\Q(x)$ with, for every $k$, some $S\in\U$
+carrying $|a_n-P(n)/Q(n)|\le n^{-k}$ eventually on $S$ (\code{ArmBU}).
+\end{itemize}
+$\Sb=\code{SBeta}$ consists of the sequences resolved at every free $\U$.
+\end{definition}
+
+Canonicity (\code{Beta.Definitions}) is by directedness of the ultrafilter: two
+arm--(A) witnesses share $S\cap S'\in\U$, infinite, on which the pinning lemma
+makes the tracking polynomials canonical per $(\U,j)$, so (C) is well posed.
+
+\subsection*{Regression suite}
+The design's five refutation lessons are all exercised (\code{Beta.Regressions},
+\code{Beta.Refutation}): $1\in\Sb$ by arm~(B); $\sqrt2\notin\Sb$ ((C) fails for
+constants, (B) forces rationality); a block sequence $a_n=i/n$ on the $i$--th of
+infinitely many infinite blocks lies outside $\Sb$, because a free $\U$
+containing no block is unresolved~---~membership genuinely quantifies over all
+free ultrafilters; and the \emph{square separator} exhibits
+$\Sb\supsetneq\Sm$ (see Section~\ref{s:beta-proj}).
+
+% ===========================================================================
+\section{Forward, kernel, and the isomorphism}\label{s:beta-proof}
+% ===========================================================================
+
+\begin{theorem}[Governed $\Rightarrow$ resolved, \code{beta\_forward}]
+\label{n:thm-fwd}
+$\code{GovBeta}\,F\,a$ implies every free $\U$ is resolved.
+\end{theorem}
+
+\begin{proof}[Idea]
+Fix $\U$ and $L=F\,\U$. If $L$ is irrational, run the profinite forward on a
+$\U$--set: the order--$K$ governance set lies in $\U$; intersect it with the
+residue class mod $D$ that $\U$ selects (exactly one class per ultrafilter), and
+run the certified on--set tracking, giving arm~(A) at depth $m$ with (C) from the
+branch degree growth. If $L$ is rational, use the terminating case and the
+arm--(B) triangle with per--$k$ governance sets. This is the $\Zhat$ proof with
+$\exists\,S\in\U$ replacing $\exists$ level; no step uses nestedness.
+\end{proof}
+
+\begin{theorem}[Coherence kernel, \code{SBeta\_eq\_SgovBeta}]\label{n:thm-kernel}
+$\Sb=\code{SGovBeta}$. Consequently the governing map
+$\Phi_\beta:a\mapsto F_a$ (\code{Phi\_beta}) is well defined and surjective
+(\code{Phi\_beta\_surjective}).
+\end{theorem}
+
+\begin{proof}[Idea~---~the heart of the $\beta$ program]
+For each free $\U$ choose a witness set $S_\U\in\U$ resolving order $k$, with
+germ value $g_\U$. The clopens $\widehat{S_\U}$ cover $\Rem$; compactness
+extracts $S_{\U_1},\dots,S_{\U_r}$ whose union is cofinite; disjointify to a
+finite partition $A_i$ of a cofinite set (\code{finite\_cover\_disjoint\_infinite\_refinement}).
+If a free $\U'$ contains $A_i$, any admissible germ at $\U'$ shares the infinite
+set $S'\cap A_i\in\U'$ with $g_{\U_i}$, and the certified separation lemma on
+common governance equates their coefficients below $k$
+(\code{beta\_coeff\_agree\_clopen}). A free ultrafilter contains exactly one
+$A_i$, so each coefficient map $\U\mapsto (F_a\U)_k$ is locally constant; the
+valued--topology lemma gives continuity, and \code{GovBeta} is the per--$\U$ germ
+governance already in hand. The obstruction that plagued the profinite argument
+(disjoint witnesses inside a shared clopen) does not arise, because the cover
+consists of the witness sets themselves. Realization of an arbitrary continuous
+$F$ is by a refining sequence of finite partitions carrying the truncation data,
+with $a_n$ read diagonally from the piece containing $n$ on a resolution
+schedule (\code{RealizationStage}, \code{realizedSeq}, \code{realizedSeq\_govAtU}).
+\end{proof}
+
+\begin{theorem}[The $\beta\N$ theorem, \code{theorem\_4\_4\_beta}]\label{n:thm-beta}
+With $\Sb$ carried as the literal subring \code{SBetaSubring} and
+$\Phi_\beta=\code{SBetaPhi}$,
+\[
+\bigl(\Sb/\ker\Phi_\beta\bigr)\ \simeq\ \Cont{\Rem}{\Laur}
+\]
+as rings. The kernel is the negligible ($o(n^{-k})$ for all $k$) sequences
+(\code{Phi\_beta\_eq\_zero\_iff}); well--definedness of $\Phi_\beta$ is
+uniqueness of governing families (\code{GovBeta.unique}).
+\end{theorem}
+
+% ===========================================================================
+\section{Projection compatibility and strictness}\label{s:beta-proj}
+% ===========================================================================
+
+The canonical continuous surjection $\code{threadOf}:\Rem\to\Zhat$
+(\code{threadOf\_surjective}, \code{continuous\_threadOf}) sends a free
+ultrafilter to the residue thread it selects (its level--$M$ component is the
+unique class mod $M!$ in $\U$).
+
+\begin{theorem}[The profinite theorem as a stratum,
+\code{govC\_to\_govBeta}, \code{SCF\_TR'\_subset\_SBeta}]\label{n:thm-proj}
+Profinite governance pulls back along \code{threadOf}: if $\code{GovC}\,G\,a$
+over $\Zhat$ then $\code{GovBeta}\,(G\circ\code{threadOf})\,a$; consequently the
+certified profinite space embeds, $\code{SCF\_TR'}\subseteq\Sb$, and the
+pullback $\pi^*:\CZ\hookrightarrow\Cont{\Rem}{\Laur}$ intertwines the certified
+$\Zhat$ isomorphism (Theorem~\ref{b:thm-main}) with the $\beta\N$ one
+(\code{Phi\_beta\_intertwines\_profinite}). The $\Zhat$ theorem is the
+eventually--periodic stratum of the $\beta\N$ theorem.
+\end{theorem}
+
+\begin{theorem}[Strictness, \code{beta\_projection\_strict\_corollary}]
+\label{n:thm-strict}
+The embedding is strict: $\code{SCF\_TR'}\subsetneq\Sb$. The separator
+(\code{regression\_R4\_square\_separator}) is $a_n=2/n$ on the squares and
+$a_n=1/n$ elsewhere: at every free $\U$ the squares or their complement lies in
+$\U$, so arm~(B) resolves with $2/x$ or $1/x$; but on the profinite side the
+$1$--tower thread has every class meeting both squares and non--squares
+infinitely, so no single rational function is $n^{-2}$--close on a class and no
+polynomial matches $\realPQ_1$ across the mixture.
+\end{theorem}
+
+% ###########################################################################
+\fdpart{The parametrized governing--structure theorem}\label{s:part-gamma}
+% ###########################################################################
+
+The profinite and Stone--\v Cech theorems are the two ends of a single
+parametrized theorem. Fix a Boolean algebra $\B$ of subsets of $\N$ containing
+the eventually periodic sets; attach to it a compact free spectrum $\gInf\B$ and
+a resolution space $\SB\B$; then $\SB\B/\ker\Phi_\B\simeq C(\gInf\B,\Laur)$,
+uniformly in $\B$. The endpoints $\B=\EP$ and $\B=\mathcal P(\N)$ recover
+Parts~\ref{s:part-base} and~\ref{s:part-beta} as instances; the intermediate
+Beatty structure is the first genuinely new one. This part follows the
+machine--checked \code{Gamma} library, which is \emph{sorry}--free throughout.
+
+A recurring theme deserves stating up front. The transplant discipline~---~``the
+$\beta$ proof with $\in\B$ annotations''~---~is essentially sound, and most of it
+goes through mechanically. But formalization is unforgiving about two things
+informal transplant glosses over: the difference between a property holding
+\emph{on a witness set} and the same property holding \emph{everywhere it is
+later needed}, and the difference between ``an ultrafilter'' and ``a hand--rolled
+decisive filter on a Boolean algebra''. The genuine content the verification
+added lives almost entirely at these two seams.
+
+% ===========================================================================
+\section{Governing structures and the spectrum}\label{s:g1}
+% ===========================================================================
+
+\begin{definition}[Governing structure, \code{GoverningStructure}]\label{g:def-gs}
+A \emph{governing structure} is a set $\B\subseteq\mathcal P(\N)$ with
+$S\in\B$ whenever $S$ is eventually periodic, and with $S^\complement,S\cup T,
+S\cap T\in\B$ whenever $S,T\in\B$.
+\end{definition}
+
+A set is \emph{eventually periodic} (\code{EventuallyPeriodic}) when its
+indicator is decidable and periodic beyond a threshold; this subsumes both
+residue classes and finite sets. The mechanization postulates only the
+eventually--periodic axiom and Boolean closure, and \emph{derives} membership of
+finite, cofinite, empty, and full sets (Lemma~\ref{g:lem-derived}). The two
+extremes are $\EP$ (\code{EP}), whose carrier is exactly the eventually periodic
+sets, and $\mathcal P(\N)$ (\code{powerset}, $\top$).
+
+\begin{lemma}[Derived membership, \code{univ\_mem} etc.]\label{g:lem-derived}
+For every governing structure: $\N,\emptyset\in\B$, and every finite or cofinite
+set lies in $\B$.
+\end{lemma}
+
+\begin{definition}[$\B$--ultrafilter and free spectrum,
+\code{GammaUltrafilter}, \code{gammaRemainder}]\label{g:def-spec}
+A \emph{$\B$--ultrafilter} is a predicate $\U$ on $\B$--sets that is proper
+($\emptyset\notin\U$), an up--set closed under binary intersection, and
+\emph{decisive} (for every $S\in\B$, $S\in\U$ or $S^\complement\in\U$). It is
+\emph{free} (\code{IsFree}) when it contains every cofinite member of $\B$. The
+\emph{free spectrum} $\gInf\B$ is the set of free $\B$--ultrafilters, topologized
+by the characteristic--function embedding
+$\U\mapsto(S\mapsto[S\in\U])\in\prod_{S\in\B}\mathrm{Bool}$.
+\end{definition}
+
+The design's insistence on \emph{hand--rolling} the spectrum through a product
+embedding, rather than importing Stone duality, is honoured: the embedding is
+injective with closed range (each defining condition is closed in the product),
+so the spectrum is a closed subspace of a compact cube.
+
+\begin{proposition}[Compactness, \code{gammaRemainder\_compact}]\label{g:prop-compact}
+$\gInf\B$ is compact. The sets $\widehat S=\{\U:S\in\U\}$ for $S\in\B$
+(\code{basicClopen}) are clopen and form a basis.
+\end{proposition}
+
+\begin{lemma}[The four structural lemmas]\label{g:lem-four}\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item A free $\B$--ultrafilter contains no finite set, and every member is
+infinite (\code{finite\_not\_mem}, \code{mem\_infinite}).
+\item A finite $\B$--partition of a cofinite set has exactly one piece in each
+free $\B$--ultrafilter (\code{existsUnique\_mem\_finitePartition}).
+\item Every infinite $S\in\B$ extends to a free $\B$--ultrafilter
+(\code{exists\_free\_ultrafilter\_containing}).
+\item A finite family of basic clopens covering $\gInf\B$ has cofinite union
+(\code{cofinite\_union\_of\_basicClopen\_cover}).
+\end{enumerate}
+In particular $\gInf\B$ is nonempty (\code{gammaRemainder\_nonempty}), by (iii)
+at $S=\N$; freeness is encoded as membership of the cofinite sets, so every use
+of the spectrum carries a live point.
+\end{lemma}
+
+\begin{proposition}[Monotonicity, \code{SGamma\_mono}]\label{g:prop-mono}
+If $\B\subseteq\B'$ then $\SB\B\subseteq\SB{\B'}$. A free $\B'$--ultrafilter
+restricts to a free $\B$--ultrafilter (\code{restrict}), and resolution
+witnesses are $\B$--sets, hence $\B'$--sets. This is the spine of the strict
+chain.
+\end{proposition}
+
+% ===========================================================================
+\section{Witness--form resolution and the regressions}\label{s:g2}
+% ===========================================================================
+
+All resolution notions are stated in \emph{witness form}: every quantifier that
+ranged over powerset selections at the endpoints now ranges over an explicit
+$\B$--set membership $\exists\,S\in\U$.
+
+\begin{definition}[Governance and the arms,
+\code{GovAtGamma}, \code{ArmAGamma}, \code{CondCGamma}, \code{ArmBGamma}]
+\label{g:def-arms}
+Fix $\B$, a free $\B$--ultrafilter $\U$, and $a:\N\to\R$.
+\begin{itemize}
+\item \emph{Governance at $\U$}: $\U$ governs $a$ by $g\in\Laur$ when for every
+$N$ there are $C$ and a witness $S\in\U$ with $|a_n-\pval(g,N,n)|\le C\,n^{-(N+1)}$
+for all $n\in S$.
+\item \emph{Arm A through depth $m$}: a witness $S\in\U$ and $p_0,\dots,p_m\in\Q[x]$
+with $\realPQ_j(a_n)=p_j(n)$ eventually on $S$, each $p_j$ integer--valued on $S$,
+and $p_j\ge1$ eventually on $S$ for $j\ge1$.
+\item \emph{Condition (C)}: for every degree budget $D$, an arm--A witness with
+$\sum_j\dgr p_j\ge D$.
+\item \emph{Terminating arm B}: $P,Q\in\Q[x]$, $Q\ne0$, with, for every accuracy
+$k$, a witness $S\in\U$ carrying $|a_n-P(n)/Q(n)|\le n^{-k}$ eventually on $S$.
+\end{itemize}
+$a$ is \emph{resolved} at $\U$ (\code{ResolvedGamma}) when arm~B holds, or arm~A
+holds at every depth and condition~(C) holds. The \emph{resolution space} is
+$\SB\B=\{a:\text{resolved at every }\U\in\gInf\B\}$ (\code{SGamma}); governance
+by a continuous family is $\code{GovGamma}\,F\,a\equiv\forall\U,\code{GovAtGamma}\,\U\,(F\U)\,a$,
+and $\code{SGovGamma}=\{a:\exists F,\code{GovGamma}\,F\,a\}$.
+\end{definition}
+
+The essential point is visible: the witness $S$ must lie in $\B$, but the
+\emph{bound set}~---~the $n$ on which the estimate holds~---~need not. This
+``witness form throughout'' makes the transplant uniform and forces the
+class--level--raising step of Section~\ref{s:g4}.
+
+\begin{proposition}[Regressions R1, R2,
+\code{regression\_one\_mem\_SGamma}, \code{regression\_sqrtTwo\_not\_mem\_SGamma}]
+\label{g:prop-reg}
+For every $\B$: the constant $1$ lies in $\SB\B$ (arm~B with $P=Q=1$), and
+$\sqrt2$ does not. Non--membership rests on genuine analytic lemmas
+(\code{not\_condCGamma\_const}, \code{isRat\_of\_armBGamma\_const}): an eventually
+constant tracking polynomial has degree $0$, so (C) fails; and a value--form
+arm~B pins a constant to a rational limit. Canonicity of the tracking
+polynomials (\code{armAGamma\_polynomial\_canonical}) follows from Boolean
+closure: two witnesses intersect in an infinite $\B$--set in $\U$, and two
+polynomials agreeing on an infinite set are equal.
+\end{proposition}
+
+% ===========================================================================
+\section{Forward, germs, kernel, realization, isomorphism}\label{s:g3}
+% ===========================================================================
+
+The forward direction (\code{gamma\_forward}) shows continuous governance implies
+resolution. Its two substitution sites are exactly as designed. \emph{Residue
+selection}: the factorial classes are $\B$--sets by the eventually--periodic
+axiom (\code{gammaResidueClass}), and Lemma~\ref{g:lem-four}(ii) selects one per
+free $\U$ (\code{gammaSelectedResidue}); this is the sole use of that axiom in
+the forward layer, and it assembles into the continuous projection
+$\code{gammaThreadOf}:\gInf\B\to\Zhat$. \emph{Witness intersections} stay in
+$\B$ and $\U$. The germ layer (\code{Gamma/Germs.lean}, \code{Gamma/ArmA.lean})
+builds, per point, a governing Laurent germ from the resolution data
+(\code{gamma\_admissible\_germ\_governs}).
+
+\begin{remark}[Correction: the \code{sorry} budget]\label{g:rmk-sorry}
+The design permitted a single \code{sorry}, expected in the isomorphism slice.
+During development the forward engine was isolated behind one placeholder,
+\code{gamma2\_engine}, which was then discharged in full (as
+\code{gamma2\_engine\_forward}, \code{gamma2\_engine\_armA\_germ},
+\code{gamma2\_engine\_armB\_germ}). The delivered \code{Gamma} library uses
+\emph{zero} \code{sorry}s; the only \code{sorry} token in the estate is the
+inherited, commented--out, refuted \code{C4\_governs\_on\_class} of the retired
+\code{RequestProject/ConverseBridge.lean} (Remark~\ref{b:rmk-scope}), which lies
+outside every dependency cone and on which no $\gamma$ declaration depends.
+\end{remark}
+
+The kernel slice (\code{Gamma/Kernel.lean}) covers the spectrum by the germs'
+order--$k$ governance \emph{witnesses}~---~$\B$--sets, so their clopens are
+basic~---~and disjointifies inside $\B$ (Boolean closure is exactly what this
+step needs), yielding the continuous governing family and
+$\SB\B\subseteq\code{SGovGamma}\,\B$. The realization slice
+(\code{Gamma/Main.lean}) is the converse: coefficient maps have finite range on
+the compact spectrum, the agreement loci contain basic clopens, and a refining
+chain with a diagonal assembly (\code{realizedSeq}) realizes any continuous
+family, giving surjectivity of $\Phi_\B$ (\code{Phi\_gamma\_surjective}) and
+$\SB\B=\code{SGovGamma}\,\B$.
+
+\begin{theorem}[Parametrized isomorphism, \code{theorem\_gamma}]\label{g:thm-gamma}
+For every governing structure $\B$,
+\[
+\bigl(\SB\B\big/\ker\Phi_\B\bigr)\ \simeq\ C(\gInf\B,\Laur)
+\]
+as rings, with $\SB\B$ carried as the literal subring \code{SGammaSubring} and
+$\Phi_\B=\code{SGammaPhi}$. No \code{sorry} was needed.
+\end{theorem}
+
+% ===========================================================================
+\section{The endpoints as instances}\label{s:g4}
+% ===========================================================================
+
+\subsection{Bottom identification: $\gInf{\EP}\cong\Zhat$}
+The forward map $\code{gammaThreadOf}:\gInf{\EP}\to\Zhat$ is the coherent
+residue selection, already continuous. To promote it to a homeomorphism the
+mechanization uses the general principle that a continuous bijection from a
+compact space to a Hausdorff space is a homeomorphism
+(\code{Continuous.homeoOfEquivCompactToT2})~---~the preferred proof, reducing the
+topology to one--directional continuity plus bijectivity.
+
+\begin{theorem}[Bottom homeomorphism, \code{gammaEP\_homeo}]\label{g:thm-bottom}
+$\code{gammaThreadOf}:\gInf{\EP}\to\Zhat$ is a homeomorphism, with explicit
+inverse $\code{gammaUltrafilterOfThread}:\Zhat\to\gInf{\EP}$ sending a thread to
+the filter generated by its class--tails.
+\end{theorem}
+
+\begin{lemma}[Thread dichotomy, \code{eventuallyPeriodic\_thread\_dichotomy}]
+\label{g:lem-dichotomy}
+For every eventually periodic $S$ and thread $t$, some class--tail of $t$ is
+contained in $S$ or some class--tail is contained in $S^\complement$. This is
+decisiveness of the inverse ultrafilter~---~the content the design compressed into
+``decide an eventually periodic set by its eventual period''.
+\end{lemma}
+
+\begin{theorem}[Bottom resolution identity, \code{SGamma\_EP\_eq\_SCF}]
+\label{g:thm-scf}
+$\SB{\EP}=\Sm_{CF}$, the certified continued--fraction resolution space of
+Part~\ref{s:part-base} (Lean \code{SCF\_TR'}).
+\end{theorem}
+
+One inclusion is bookkeeping (a class--tail
+$\ThreadClass(t,M)\cap\{n\ge N\}$ is an $\EP$--witness in the ultrafilter). The
+other conceals the single genuinely mathematical step of $\gamma4$: an arm--A
+witness only asserts \emph{integrality} of each $p_j$ on a tail of a thread
+class, whereas the certified interface needs it on the whole class. One must
+raise integer--valuedness from a cofinite sub--progression to the full
+progression.
+
+\begin{lemma}[Finite--difference core, \code{poly\_intVal\_cofinite}]\label{g:lem-findiff}
+If $q\in\Q[x]$ takes integer values on every natural $k\ge K_0$, it takes integer
+values on every natural. The $(D{+}1)$--st iterated forward difference of a
+degree--$D$ polynomial vanishes, expressing $q(k_0)$ as an \emph{integer}
+combination of the $D{+}1$ values above it; downward induction propagates
+integrality from the tail to every natural.
+\end{lemma}
+
+\begin{lemma}[Class--level raising, \code{armA\_intVal\_propagate}]\label{g:lem-raise}
+A rational polynomial integer--valued on a tail of a factorial thread class
+$\ThreadClass(t,M)$ is integer--valued on the whole class: the class is an
+arithmetic progression $r+M!\,k$, and the shifted polynomial $q(x)=p(r+M!\,x)$ is
+integer--valued on a cofinite set, hence everywhere by Lemma~\ref{g:lem-findiff}.
+\end{lemma}
+
+With Lemma~\ref{g:lem-raise} the arm--A and condition--(C) transfers close and
+Theorem~\ref{g:thm-scf} follows by antisymmetry. This is the ``class--level
+raising'' route: rather than weakening the certified arm to a tail, the
+verification strengthens the tail hypothesis to the full class, keeping the
+certified interface intact.
+
+\begin{theorem}[Transported square at $\EP$, \code{gammaEPSubringEquiv}]
+\label{g:thm-epsub}
+The subring $\code{SGammaSubring}\,\EP$ is isomorphic to \code{govGenSubring},
+the literal subring underlying the certified profinite theorem
+\code{theorem\_4\_4\_TR}; the two are two presentations of the same quotient
+ring. Thus the parametrized isomorphism at $\EP$ recovers Theorem~\ref{b:thm-main}.
+\end{theorem}
+
+\subsection{Top identification: $\gInf{\mathcal P(\N)}\cong\Rem$}
+A top--level $\gamma$--ultrafilter carries an ordinary ultrafilter on $\N$
+(\code{gammaTopUltrafilter}), because it is proper and decisive on \emph{all}
+subsets; the two directions are mutually inverse, and the
+compact--to--Hausdorff principle gives:
+
+\begin{theorem}[Top homeomorphism, \code{gammaTop\_homeo},
+\code{SGamma\_top\_eq\_SBeta}]\label{g:thm-top}
+$\gInf{\mathcal P(\N)}\cong\Rem$, and under it $\top$--resolution is
+$\beta$--resolution: $\code{SGamma}\,\top=\Sb$. The transported square
+(\code{gammaTopSubringEquiv}) identifies $\code{SGammaSubring}\,\top$ with the
+certified \code{SBetaSubring}, recovering the $\beta\N$ theorem
+(Theorem~\ref{n:thm-beta}) as the $\top$--instance of Theorem~\ref{g:thm-gamma}.
+\end{theorem}
+
+\subsection{Functoriality and the projection corollary}
+\begin{proposition}[Functoriality, \code{gammaRestrict}, \code{Phi\_gamma\_natural}]
+\label{g:prop-funct}
+For $\B\subseteq\B'$: restriction $\gInf{\B'}\to\gInf\B$ is continuous; governance
+pulls back along it ($F$ governing $a$ over $\B$ gives $F\circ\code{gammaRestrict}$
+governing $a$ over $\B'$); and the governing maps commute with pullback,
+$\Phi_{\B'}\circ\code{gammaGovIncl}=\code{gammaPullback}\circ\Phi_\B$, by
+uniqueness of governing families.
+\end{proposition}
+
+\begin{corollary}[The projection is functoriality,
+\code{gammaRestrict\_EP\_top\_identifies\_threadOf}]\label{g:cor-proj}
+Under the two endpoint homeomorphisms, the $\EP\subseteq\top$ restriction
+$\gInf{\top}\to\gInf{\EP}$ is exactly the certified projection
+$\code{threadOf}:\Rem\to\Zhat$ of Part~\ref{s:part-beta}:
+\[
+\code{gammaEP\_homeo}(\code{gammaRestrict}\,U)=\code{threadOf}(\code{gammaTop\_homeo}\,U).
+\]
+Both sides select, at each modulus, the unique residue class the ambient
+ultrafilter contains; the certified $\beta$--projection and its surjectivity are
+the $\EP\subseteq\top$ instance of $\gamma$--functoriality.
+\end{corollary}
+
+% ===========================================================================
+\section{The Beatty instance and the strict chain}\label{s:g5}
+% ===========================================================================
+
+\begin{definition}[Beatty structure, \code{BeattyStructure}]\label{g:def-beatty}
+$\B_{\sqrt2}$ is the Boolean closure of the Sturmian sets of $\sqrt2$~---~the sets
+$\{n:\fract{n\sqrt2}\in[a,b)\}$ for rational $a,b$~---~together with the
+eventually periodic sets. In Lean it is an inductive predicate
+(\code{BeattyCarrier}) with Sturmian and eventually--periodic base cases and
+closure clauses; the governing--structure axioms hold by construction.
+\end{definition}
+
+Because $\B_{\sqrt2}$ is a governing structure, Theorem~\ref{g:thm-gamma}
+instantiates with no further work (\code{beatty\_isomorphism}):
+$\SB{\B_{\sqrt2}}/\ker\Phi_{\B_{\sqrt2}}\simeq C(\gInf{\B_{\sqrt2}},\Laur)$.
+Monotonicity (Proposition~\ref{g:prop-mono}) gives
+$\SB{\EP}\subseteq\SB{\B_{\sqrt2}}\subseteq\SB{\top}$; the content is the
+\emph{strictness} of both links.
+
+\begin{theorem}[Lower separator, \code{lower\_separator}]\label{g:thm-lower}
+$\SB{\EP}\subsetneq\SB{\B_{\sqrt2}}$. The separator (\code{beattySeparator}) is
+$a_n=2/n$ on $B=\{n:\fract{n\sqrt2}<\tfrac12\}$ and $a_n=1/n$ otherwise.
+\end{theorem}
+
+Membership in $\SB{\B_{\sqrt2}}$ is the R4 pattern: $B$ generates
+$\B_{\sqrt2}$, every free $\B_{\sqrt2}$--ultrafilter decides it, and on each side
+the sequence is exactly $2/n$ or $1/n$ (a value--form arm with error zero).
+Non--membership in $\SB{\EP}$ uses the \emph{preferred proof}: by
+Theorem~\ref{g:thm-scf}, $\SB{\EP}=\Sm_{CF}$, and non--membership in the
+certified continued--fraction space is already available
+(\code{beattySeparator\_not\_mem\_SCF}); the direct analytic fact that every
+residue class meets $B$ and its complement infinitely is also mechanized
+(\code{beattyB\_frequently\_in\_class}).
+
+\begin{lemma}[Forward orbit density and syndeticity,
+\code{forward\_orbit\_dense}, \code{visits\_syndetic}]\label{g:lem-syndetic}
+For irrational $\beta$, the forward orbit $j\mapsto j\beta$ ($j\in\N$) is dense
+in $\R/\Z$, and its visits to any subinterval are \emph{syndetic}: there is a gap
+bound $G$ so that from every start the orbit meets the interval within $G$ steps.
+\end{lemma}
+
+\begin{proof}[Idea]
+Mathlib gives density of the two--sided $\Z$--orbit
+(\code{AddCircle.denseRange\_zsmul\_coe\_iff}); the one--sided $\N$--orbit density
+follows because a subgroup's closure equals its generating submonoid's closure in
+the circle. Syndeticity is compactness: the rotation preimages of the (open)
+interval cover the circle, and a finite subcover bounds the return gap.
+\end{proof}
+
+\begin{theorem}[Density dichotomy, \code{beatty\_nonsquares\_infinite}]
+\label{g:thm-dichotomy}
+Every infinite member of $\B_{\sqrt2}$ contains infinitely many non--squares.
+\end{theorem}
+
+\begin{proof}[Idea]
+By the Beatty normal form (\code{beatty\_normal\_form}), every member of
+$\B_{\sqrt2}$ equals, off a finite set, a finite union of \emph{cells}~---~a
+finite conjunction of congruences intersected with a fractional--part condition
+$\fract{n\sqrt2}\in U$ for $U$ a finite union of half--open intervals (the
+complement step, closing the induction, is
+\code{cong\_compl\_cells}/\code{isFiniteIcoUnion\_compl01}). An infinite set has an
+infinite cell, whose interval is visited syndetically along its progression by
+Lemma~\ref{g:lem-syndetic}, giving bounded gaps
+(\code{cell\_bounded\_gaps}); a bounded--gaps set meets every window
+$(q^2,(q{+}1)^2)$ once $2q{+}1$ exceeds the gap bound, and such windows contain
+no square (\code{boundedGaps\_nonsquares\_infinite}).
+\end{proof}
+
+\begin{theorem}[Upper separator, \code{upper\_separator}]\label{g:thm-upper}
+$\SB{\B_{\sqrt2}}\subsetneq\SB{\top}$. The certified square sequence lies in
+$\SB{\top}$ (transported from $\Sb$ by Theorem~\ref{g:thm-top}); at a free
+$\B_{\sqrt2}$--ultrafilter concentrated on the squares, every member contains
+infinitely many squares and, by Theorem~\ref{g:thm-dichotomy}, infinitely many
+non--squares, so arm~A fails on the squares and arm~B fails on the non--squares,
+and it is unresolved.
+\end{theorem}
+
+\begin{remark}[Correction: bounded gaps, no fallback]\label{g:rmk-fallback}
+The mechanized dichotomy is \emph{bounded gaps}, not density: it is exactly what
+the square argument needs and it avoids defining lower density and proving it
+positive for arbitrary finite Boolean combinations. The design offered a coarser
+fallback separator should the dichotomy resist within budget; \emph{no fallback
+was used}, and the strict chain holds with the separators the design named.
+\end{remark}
+
+\begin{theorem}[The strict chain, \code{strict\_chain}]\label{g:thm-chain}
+$\SB{\EP}\subsetneq\SB{\B_{\sqrt2}}\subsetneq\SB{\mathcal P(\N)}$.
+\end{theorem}
+
+This is the conjunction of Theorems~\ref{g:thm-lower} and~\ref{g:thm-upper}, the
+closing theorem of the parametrized program. The two reusable engines it leaves
+behind~---~the identification $\SB{\EP}=\Sm_{CF}$ (importing certified
+non--resolution facts) and the bounded--gaps normal--form machinery~---~support
+new instances at essentially the cost of an axiom check plus a separator
+analysis.
+
+% ###########################################################################
+\fdpartstar{Corrections, verification, and dictionary}
+% ###########################################################################
+
+% ===========================================================================
+\section{Corrections and expansions}\label{s:corrections}
+% ===========================================================================
+
+The verification process did more than confirm the designs: it \emph{corrected}
+several routes and \emph{expanded} many one--clause sketches into real lemmas.
+The table consolidates these across all three strata. ``Correction'' means a
+change of a stated claim, route, or budget; ``expansion'' means a sketch that
+became a substantial lemma.
+
+\begin{center}
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.30\textwidth}p{0.42\textwidth}}
+\hline
+\textbf{Site} & \textbf{Design / source} & \textbf{Verified development}\\
+\hline
+\endhead
+Def.~of $\Sm$, condition (C) &
+Absent; the space was defined by arms (A)/(B) alone. &
+\emph{Correction.} Condition~(C) (degree growth) is required and is what makes
+the converse \emph{true}; without it $\sqrt2$ would qualify
+(Def.~\ref{b:def-S}, Rmk.~\ref{b:rmk-sqrt2}).\\
+\hline
+Ordered floor, $R_N$ &
+A self--contradictory computation gave $\afm_1$ from a wrong inverse series. &
+\emph{Correction.} The sign correction of Cor.~\ref{b:cor-floor-tail} gives
+$\afm_1(N)=2N^2+2N$ transparently (Ex.~\ref{b:ex-phi-RN}).\\
+\hline
+Laurent multiplication &
+``irrationals are closed under products, since $\Q(t)$ is a field''. &
+\emph{Correction.} False ($f\cdot f^{-1}=1$); the true criterion is
+$L^aL^b\in\Q(t)\iff L^b\in\Q(t)(L^a)^{-1}$ (Lem.~\ref{b:lem-laurent-mult}). Only
+the one--sided fact is used.\\
+\hline
+Collective unboundedness &
+``$\PQ_J\to\infty$ over all $n$'', and ``$L$ transcendental''. &
+\emph{Correction.} Only \emph{branch} positive degree is available and only
+\emph{irrationality} is needed; the per--residue branch route makes the theorem
+unconditional (Thm.~\ref{b:thm-collective}).\\
+\hline
+Governing family, governance &
+Used the conditional stability (i), mildly circular. &
+\emph{Correction.} Uses only the convergent bound (ii) and condition~(C)
+(Prop.~\ref{b:prop-governing-family}).\\
+\hline
+$\beta$ coherence kernel &
+Flagged as the research risk; one \code{sorry} budgeted. &
+\emph{Delivered, no \code{sorry}.} Cover by witness sets, refine, separate on
+infinite intersections; the transfer step of $\Zhat$ does not arise
+(Thm.~\ref{n:thm-kernel}, Rmk.~\ref{n:rmk-no-transfer}).\\
+\hline
+$\gamma$ \code{sorry} budget &
+One \code{sorry} permitted, expected in the isomorphism slice. &
+\emph{Correction.} Zero \code{sorry}s in the whole \code{Gamma} library; the
+forward placeholder was discharged (Rmk.~\ref{g:rmk-sorry}).\\
+\hline
+Governing structure axioms &
+``all residue classes and all finite sets''. &
+\emph{Economy.} Only the eventually--periodic axiom and Boolean closure;
+finite/cofinite membership derived (Lem.~\ref{g:lem-derived}).\\
+\hline
+$\gamma$ regressions R1/R2 &
+``transplanted'', treated as immediate. &
+\emph{Expansion.} Rest on the polynomial--growth dichotomy and eventual--constant
+degree--zero (Prop.~\ref{g:prop-reg}).\\
+\hline
+Bottom homeomorphism &
+``continuous bijection compact$\to$Hausdorff''. &
+\emph{Preferred proof.} Only one--directional continuity is proved; the
+compact--to--Hausdorff principle supplies the rest (Thm.~\ref{g:thm-bottom}).\\
+\hline
+$\SB{\EP}=\Sm_{CF}$ &
+``state the comparison explicitly''. &
+\emph{Expansion / genuine step.} Integer--valuedness raised from a tail to the
+whole progression via finite differences (Lems.~\ref{g:lem-findiff},~\ref{g:lem-raise}).\\
+\hline
+Projection theorem &
+``a two--line corollary of functoriality''. &
+\emph{Delivered.} Cor.~\ref{g:cor-proj}.\\
+\hline
+Irrational rotation density &
+``use Mathlib's density on \code{AddCircle}''. &
+\emph{Expansion.} $\Z$--orbit density upgraded to $\N$--orbit via submonoid
+closure, strengthened to syndeticity by compactness (Lem.~\ref{g:lem-syndetic}).\\
+\hline
+Upper separator (named risk) &
+Density dichotomy, with a coarser fallback if it resists. &
+\emph{Correction, no fallback.} A bounded--gaps normal--form argument, not
+density (Thm.~\ref{g:thm-dichotomy}, Rmk.~\ref{g:rmk-fallback}).\\
+\hline
+\end{longtable}
+\end{center}
+
+% ===========================================================================
+\section{Verification methodology and axiom audit}\label{s:audit}
+% ===========================================================================
+
+\subsection{Toolchain and structure}
+The estate is a Lean~4 project (\code{leanprover/lean4:v4.28.0}, Mathlib) with
+four libraries: \code{RequestProject} (the profinite base, including
+\code{theorem\_4\_4\_governance}/\code{governingGenIso}, \code{govGenSubring},
+the forward partial--quotient identification
+\code{realPQ\_forward\_corrected\_allResidues}, the per--residue application, the
+Gauss--structure framework, and the converse bridge); \code{Forward} (shared
+machinery and the certified profinite endpoint \code{theorem\_4\_4\_TR} over the
+continued--fraction space \code{SCF\_TR'}); \code{Beta} (the Stone--\v Cech
+member, \code{theorem\_4\_4\_beta}, \code{SBeta}, \code{threadOf}); and
+\code{Gamma} (the parametrized theory). The guardrail~---~certified $\Zhat$ and
+$\beta$ material untouched, the endpoints re--derived, never edited~---~is
+respected: the certified declarations are imported by name and appear in the
+endpoint identifications and transported squares without modification.
+
+\subsection{What is and is not machine--checked}
+The governance--ring isomorphism (Theorem~\ref{b:thm-main} in its governance
+formulation), the forward partial--quotient identification, the Stone--\v Cech
+theorem (Theorem~\ref{n:thm-beta}), the entire parametrized theory
+(Part~\ref{s:part-gamma}, including the endpoint identifications and the strict
+chain), and the application (Section~\ref{s:application}) are verified
+\emph{sorry}--free. The converse of Proposition~\ref{b:prop-governing-family}
+(Definition~\ref{b:def-S}~$\Rightarrow$~governance) is likewise mechanized: the
+certified \code{Forward/Part3*} route (germ construction and coherence,
+\code{part3\_germ\_coherence}; the continuous family,
+\code{part3\_continuous\_family}; membership
+\code{correctedDef32TR'\_mem\_govGenSubring}) culminates in the space equality
+\code{SCF\_TR'\_eq\_govGenSubring} (\code{Forward/Part3Final.lean}), whose
+\code{\#print axioms} reports \code{[propext, Classical.choice, Quot.sound]}.
+Condition~(C) is what makes that converse true (Remark~\ref{b:rmk-sqrt2}); the
+transport of the isomorphism to the partial--quotient space is thus
+machine--checked in both inclusions. The retired
+\code{RequestProject/ConverseBridge.lean} is an earlier, superseded route to the
+same converse; its sole \code{sorry} token is a commented--out, refuted
+statement, it lies outside every dependency cone, and nothing in the
+Stone--\v Cech or parametrized parts, and no endpoint identification, depends on
+it.
+
+\subsection{Axiom audit}
+Each headline was checked with Lean's \code{\#print axioms}; every one depends on
+exactly \code{propext}, \code{Classical.choice}, \code{Quot.sound}~---~no
+\code{sorryAx}, no \code{native\_decide}, no additional axiom. The inheritance
+audit of the three certified endpoints reproduces:
+\begin{verbatim}
+'QPCF.Gamma.theorem_gamma'    depends on axioms: [propext, Classical.choice, Quot.sound]
+'QPCF.Beta.SBeta_eq_SgovBeta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QPCF.theorem_4_4_TR'         depends on axioms: [propext, Classical.choice, Quot.sound]
+\end{verbatim}
+the endpoint--identification audit reproduces:
+\begin{verbatim}
+'QPCF.Gamma.gammaEP_homeo'                            [propext, Classical.choice, Quot.sound]
+'QPCF.Gamma.SGamma_EP_eq_SCF'                         [propext, Classical.choice, Quot.sound]
+'QPCF.Gamma.SGamma_top_eq_SBeta'                      [propext, Classical.choice, Quot.sound]
+'QPCF.Gamma.gammaRestrict_EP_top_identifies_threadOf' [propext, Classical.choice, Quot.sound]
+\end{verbatim}
+and the Beatty/strict--chain audit reproduces:
+\begin{verbatim}
+'QPCF.Gamma.beatty_isomorphism'         [propext, Classical.choice, Quot.sound]
+'QPCF.Gamma.lower_separator'            [propext, Classical.choice, Quot.sound]
+'QPCF.Gamma.upper_separator'            [propext, Classical.choice, Quot.sound]
+'QPCF.Gamma.strict_chain'               [propext, Classical.choice, Quot.sound]
+'QPCF.Gamma.beatty_nonsquares_infinite' [propext, Classical.choice, Quot.sound]
+\end{verbatim}
+The \code{Beta} and \code{Gamma} libraries and the \code{Forward} endpoint build
+and contain no \code{sorry} token; the only \code{sorry} token in the estate is
+the commented--out, refuted \code{C4\_governs\_on\_class} of the retired
+\code{ConverseBridge.lean} described above, which lies outside every dependency
+cone.
+
+\appendix
+
+% ===========================================================================
+\section{Dictionary of Lean identifiers}\label{s:dict}
+% ===========================================================================
+
+All declarations live in the \code{QPCF} namespace (with sub--namespaces
+\code{QPCF.Beta} and \code{QPCF.Gamma}). The field of Laurent series $\Laur$ is written with a
+bracket notation over the rationals (\code{Q((X))}) in the sources.
+
+\subsection*{Profinite base (Part~\ref{s:part-base})}
+\begin{center}
+\small
+\begin{longtable}{p{0.40\textwidth}p{0.54\textwidth}}
+\hline
+\textbf{Lean identifier} & \textbf{Meaning in this paper}\\
+\hline
+\endhead
+\code{IsQuasiPoly}, \code{floor\_isQuasiPoly} & quasi--polynomial; floor lemma (Def.~\ref{b:def-quasipoly}, Lem.~\ref{b:lem-floor-quasipoly})\\
+\code{corollary\_2\_3} & the ordered floor with sign correction (Cor.~\ref{b:cor-floor-tail})\\
+\code{ofloorG}, \code{ogaussG}, \code{formalPartialQuotient} & formal floor, Gauss map, partial quotients (Def.~\ref{b:def-formal-floor}, Constr.~\ref{b:constr-cf})\\
+\code{Governs}, \code{pval} & Poincar\'e governance (Def.~\ref{b:def-governance})\\
+\code{CorrectedDef32} & the space $\Sm$ with condition (C) (Def.~\ref{b:def-S})\\
+\code{floor\_stability}, \code{inversion\_stability} & error--propagation lemmas (Lems.~\ref{b:lem-floor-stab},~\ref{b:lem-inv-stab})\\
+\code{terminates\_iff\_isRat\_uncond} & bounded degree $\Rightarrow$ rational (Prop.~\ref{b:prop-bounded-degree})\\
+\code{full\_stability\_i}, \code{formal\_cont\_value} & formal stability (i), (ii) (Thm.~\ref{b:thm-formal-stability})\\
+\code{Governs.exists}, \code{Governs.unique} & governing family (Prop.~\ref{b:prop-governing-family})\\
+\code{govGenPhi} & governing family map $\Phi$ (Def.~\ref{b:def-Phi})\\
+\code{realPQ\_one\_RTail} & the $R_N$ recomputation (Ex.~\ref{b:ex-phi-RN})\\
+\code{AsymEquiv}, \code{asymEquiv\_add/mul} & asymptotic equivalence and congruence\\
+\code{theorem\_4\_4}, \code{governingGenIso}, \code{theorem\_4\_4\_TR} & the isomorphism theorem (Thm.~\ref{b:thm-main})\\
+\code{lemma\_5\_1}, \code{lemma\_5\_2}, \code{lemma\_5\_3}, \code{corollary\_5\_4} & degree growth and compactness (Lems.~\ref{b:lem-rat-const}--\ref{b:cor-uniform-min})\\
+\code{mul\_isRat\_iff}, \code{isRat\_of\_mul\_right} & Laurent multiplication criterion (Lem.~\ref{b:lem-laurent-mult})\\
+\code{lemma\_6\_3}, \code{theorem\_6\_4\_add/mul}, \code{lemma\_6\_5} & precision, closure, gluing (Lem.~\ref{b:lem-sufficient}, Thm.~\ref{b:thm-closure}, Lem.~\ref{b:lem-gluing})\\
+\code{btower}, \code{per\_residue\_stability} & branch Gauss tower, per--residue stability (Constr.~\ref{b:constr-branch}, Thm.~\ref{b:thm-per-residue})\\
+\code{collective\_unboundedness\_ratPow\_unconditional} & collective unboundedness (Thm.~\ref{b:thm-collective})\\
+\code{GaussStructure}, \code{governingGaussIso} & Gauss structures; the categorical isomorphism (Def.~\ref{b:def-gauss}, Thm.~\ref{b:thm-gauss-iso})\\
+\code{SCF\_TR'\_eq\_govGenSubring}, \code{correctedDef32TR'\_mem\_govGenSubring} & the mechanized converse / space equality (\code{Forward/Part3*}, Rmk.~\ref{b:rmk-scope})\\
+\code{C4\_governs\_on\_class}, \code{C5\_continuous\_family} & retired earlier route, superseded by \code{Forward/Part3*} (\code{ConverseBridge.lean}; the commented--out \code{C4} is refuted, Rmk.~\ref{b:rmk-scope})\\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection*{Stone--\v Cech member (Part~\ref{s:part-beta})}
+\begin{center}
+\small
+\begin{longtable}{p{0.40\textwidth}p{0.54\textwidth}}
+\hline
+\textbf{Lean identifier} & \textbf{Meaning in this paper}\\
+\hline
+\endhead
+\code{Beta.Remainder} & the growth $\Rem$ (Section~\ref{s:beta})\\
+\code{GovBeta}, \code{GovAtU}, \code{SgovBetaSubring} & per--ultrafilter governance (Def.~\ref{n:def-gov})\\
+\code{ResolvedU}, \code{ArmAU}, \code{CondCU}, \code{ArmBU}, \code{SBeta} & resolution space (Def.~\ref{n:def-Sbeta})\\
+\code{beta\_forward} & governed $\Rightarrow$ resolved (Thm.~\ref{n:thm-fwd})\\
+\code{SBeta\_eq\_SgovBeta}, \code{Phi\_beta\_surjective} & coherence kernel (Thm.~\ref{n:thm-kernel})\\
+\code{theorem\_4\_4\_beta} & the $\beta\N$ theorem (Thm.~\ref{n:thm-beta})\\
+\code{threadOf}, \code{govC\_to\_govBeta}, \code{SCF\_TR'\_subset\_SBeta} & projection stratum (Thm.~\ref{n:thm-proj})\\
+\code{beta\_projection\_strict\_corollary} & strictness (Thm.~\ref{n:thm-strict})\\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection*{Parametrized theory (Part~\ref{s:part-gamma})}
+\begin{center}
+\small
+\begin{longtable}{p{0.40\textwidth}p{0.54\textwidth}}
+\hline
+\textbf{Lean identifier} & \textbf{Meaning in this paper}\\
+\hline
+\endhead
+\code{GoverningStructure}, \code{EP}, \code{powerset} ($\top$) & governing structure and extremes (Def.~\ref{g:def-gs})\\
+\code{GammaUltrafilter}, \code{IsFree}, \code{gammaRemainder} & spectrum $\gInf\B$ (Def.~\ref{g:def-spec})\\
+\code{gammaRemainder\_compact}, \code{basicClopen} & compactness (Prop.~\ref{g:prop-compact})\\
+\code{existsUnique\_mem\_finitePartition}, \code{exists\_free\_ultrafilter\_containing} & structural lemmas (Lem.~\ref{g:lem-four})\\
+\code{SGamma\_mono} & monotonicity (Prop.~\ref{g:prop-mono})\\
+\code{GovAtGamma}, \code{ArmAGamma}, \code{CondCGamma}, \code{ArmBGamma}, \code{SGamma} & witness--form resolution (Def.~\ref{g:def-arms})\\
+\code{regression\_one\_mem\_SGamma}, \code{regression\_sqrtTwo\_not\_mem\_SGamma} & R1, R2 (Prop.~\ref{g:prop-reg})\\
+\code{gamma\_forward}, \code{gammaThreadOf}, \code{Phi\_gamma\_surjective} & forward, projection, surjectivity\\
+\code{theorem\_gamma} & parametrized isomorphism (Thm.~\ref{g:thm-gamma})\\
+\code{eventuallyPeriodic\_thread\_dichotomy}, \code{gammaUltrafilterOfThread}, \code{gammaEP\_homeo} & bottom identification (Lem.~\ref{g:lem-dichotomy}, Thm.~\ref{g:thm-bottom})\\
+\code{poly\_intVal\_cofinite}, \code{armA\_intVal\_propagate}, \code{SGamma\_EP\_eq\_SCF} & integrality raising; bottom identity (Lems.~\ref{g:lem-findiff},~\ref{g:lem-raise}, Thm.~\ref{g:thm-scf})\\
+\code{gammaEPSubringEquiv} & transported square at $\EP$ (Thm.~\ref{g:thm-epsub})\\
+\code{gammaTop\_homeo}, \code{SGamma\_top\_eq\_SBeta}, \code{gammaTopSubringEquiv} & top identification (Thm.~\ref{g:thm-top})\\
+\code{gammaRestrict}, \code{Phi\_gamma\_natural}, \code{gammaRestrict\_EP\_top\_identifies\_threadOf} & functoriality; projection corollary (Prop.~\ref{g:prop-funct}, Cor.~\ref{g:cor-proj})\\
+\code{BeattyStructure}, \code{beatty\_isomorphism} & Beatty instance (Def.~\ref{g:def-beatty})\\
+\code{beattySeparator}, \code{lower\_separator} & lower separator (Thm.~\ref{g:thm-lower})\\
+\code{forward\_orbit\_dense}, \code{visits\_syndetic} & orbit density and syndeticity (Lem.~\ref{g:lem-syndetic})\\
+\code{beatty\_normal\_form}, \code{beatty\_nonsquares\_infinite} & normal form; density dichotomy (Thm.~\ref{g:thm-dichotomy})\\
+\code{upper\_separator}, \code{strict\_chain} & upper separator; the strict chain (Thms.~\ref{g:thm-upper},~\ref{g:thm-chain})\\
+\hline
+\end{longtable}
+\end{center}
+
+\begin{thebibliography}{9}
+\bibitem{HardyWright} G.\,H.~Hardy and E.\,M.~Wright, \emph{An Introduction to
+the Theory of Numbers}, 6th ed., Oxford University Press, 2008.
+\bibitem{Khinchin} A.\,Ya.~Khinchin, \emph{Continued Fractions}, Dover, 1997.
+\bibitem{HindmanStrauss} N.~Hindman and D.~Strauss, \emph{Algebra in the
+Stone--\v Cech Compactification}, 2nd ed., de Gruyter, 2012.
+\bibitem{ComfortNegrepontis} W.\,W.~Comfort and S.~Negrepontis, \emph{The Theory
+of Ultrafilters}, Springer, 1974.
+\end{thebibliography}
+
+\end{document}
