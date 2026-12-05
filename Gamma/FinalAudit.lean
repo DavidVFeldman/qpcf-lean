@@ -1,13 +1,16 @@
-import Gamma.Main
+import Gamma.KernelFlat
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
 #print axioms QPCF.Gamma.theorem_gamma
+#print axioms QPCF.Gamma.Phi_gamma_eq_zero_iff
+#print axioms QPCF.Gamma.SGammaPhi_ker_eq
 
 -- EP endpoint exercises.
 #check QPCF.Gamma.Phi_gamma_surjective QPCF.Gamma.EP
 #check QPCF.Gamma.SGamma_eq_SGovGamma QPCF.Gamma.EP
 #check QPCF.Gamma.theorem_gamma QPCF.Gamma.EP
+#check QPCF.Gamma.SGammaPhi_EP_ker_eq
 
 -- Powerset endpoint exercises.
 #check QPCF.Gamma.Phi_gamma_surjective (⊤ : QPCF.Gamma.GoverningStructure)
