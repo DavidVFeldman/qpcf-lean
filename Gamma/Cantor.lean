@@ -342,6 +342,8 @@ theorem atomless_EP : Atomless EP := by
     refine ⟨fun n => decide (N ≤ n ∧ n % (2 * p) = r % (2 * p)), ?_, N, 2 * p, by omega, ?_⟩
     · ext n; simp [A]
     · intro n hn
+      show decide (N ≤ n + 2 * p ∧ (n + 2 * p) % (2 * p) = r % (2 * p)) =
+        decide (N ≤ n ∧ n % (2 * p) = r % (2 * p))
       rw [Nat.add_mod_right]
       simp only [decide_eq_decide]
       constructor
@@ -517,7 +519,8 @@ theorem not_homeomorph_top (B : GoverningStructure) (hcount : {S : Set ℕ | S �
     fun S => basicClopen ⊤ ⟨S, mem_top S⟩
   have hfin : {D : Set ℕ | D.Finite}.Countable :=
     (Set.countable_setOf_finite_subset Set.countable_univ).mono
-      (fun D hD => ⟨hD, Set.subset_univ D⟩)
+      (fun (D : Set ℕ) (hD : D ∈ {D : Set ℕ | D.Finite}) =>
+        (⟨hD, Set.subset_univ D⟩ : D.Finite ∧ D ⊆ Set.univ))
   have hfiber : ∀ W, {S : Set ℕ | F S = W}.Countable := by
     intro W
     rcases Set.eq_empty_or_nonempty {S : Set ℕ | F S = W} with he | ⟨S0, hS0⟩
