@@ -17,7 +17,7 @@ form of the statement retired in `RequestProject/ConverseBridge.lean`
 namespace QPCF
 
 open Filter Topology
-open scoped LaurentSeries BigOperators
+open scoped LaurentSeries BigOperators Nat
 
 set_option autoImplicit false
 
@@ -51,7 +51,7 @@ theorem continuous_fcSeries : Continuous fcSeries := by
   refine continuous_laurentSeries_of_eventually_coeff_eq_below _ ?_
   intro x K
   have hopen : IsOpen {y : ZHat | ZHat.proj K.toNat y = ZHat.proj K.toNat x} :=
-    (ZHat.continuous_proj K.toNat).isOpen_preimage _ (isOpen_discrete _)
+    (ZHat.continuous_proj K.toNat).isOpen_preimage {ZHat.proj K.toNat x} (isOpen_discrete _)
   filter_upwards [hopen.mem_nhds (show x ∈ {y : ZHat | ZHat.proj K.toNat y =
       ZHat.proj K.toNat x} from rfl)] with y hy
   intro k hk
