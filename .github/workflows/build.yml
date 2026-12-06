@@ -107,6 +107,8 @@ jobs:
             "QPCF.Gamma.quotientRingEquiv_EP_Beatty" \
             "QPCF.Gamma.not_quotientRingEquiv_EP_top" \
             "QPCF.Gamma.not_quotientRingEquiv_Beatty_top" \
+            "QPCF.rnTail_governed" \
+            "QPCF.rnCoeff_values" \
             "QPCF.Gamma.strict_chain"
           do
             if grep -qF "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log; then
