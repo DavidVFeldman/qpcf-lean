@@ -85,7 +85,7 @@ theorem Sl_eq : Sl = HahnSeries.ofPowerSeries ℤ ℚ (PowerSeries.X * uSer) := 
 
 theorem Ul_mul : Ul * (1 + Tl) = 1 := by
   have h := congrArg (HahnSeries.ofPowerSeries ℤ ℚ) uSer_mul
-  rw [map_mul, map_add, map_one, map_one, HahnSeries.ofPowerSeries_X] at h
+  rw [map_mul, map_add, map_one, HahnSeries.ofPowerSeries_X] at h
   exact h
 
 theorem Tl_pow_coeff (k : ℕ) (j : ℤ) : (Tl ^ k).coeff j = if j = k then 1 else 0 := by
@@ -100,7 +100,7 @@ theorem Sl_pow_coeff (k : ℕ) (j : ℤ) (hj : j ≤ (k : ℤ) + 1) :
   · rw [if_pos hneg, if_neg (by omega), if_neg (by omega)]
   · rw [if_neg hneg]
     obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le (by omega : (0 : ℤ) ≤ j)
-    simp only [Int.natAbs_ofNat]
+    rw [show ((m : ℤ)).natAbs = m from rfl]
     by_cases hkm : k ≤ m
     · rw [if_pos hkm]
       have : m = k ∨ m = k + 1 := by omega
@@ -260,7 +260,7 @@ theorem inv_pow_le_tele (K : ℕ) {N n : ℕ} (hN : 1 ≤ N) (hn : N ≤ n) :
       rw [inv_mul_eq_div, div_le_iff₀ (by positivity)]
       nlinarith
     simpa [mul_comm, mul_left_comm, mul_assoc] using this
-  calc ((n : ℝ)⁻¹) ^ (K + 2) = ((n : ℝ)⁻¹) ^ K * ((n : ℝ)⁻¹) ^ 2 := by rw [pow_add]
+  calc ((n : ℝ)⁻¹) ^ (K + 2) = ((n : ℝ)⁻¹) ^ K * ((n : ℝ)⁻¹) ^ 2 := by rw [_root_.pow_add]
     _ ≤ ((N : ℝ)⁻¹) ^ K * (2 * ((n : ℝ)⁻¹ - ((n : ℝ) + 1)⁻¹)) :=
         mul_le_mul h1 h2 (by positivity) (by positivity)
 
@@ -381,14 +381,13 @@ theorem pval_coe_mk (a : ℕ → ℚ) (M : ℕ) (n : ℕ) :
   rw [e1, ← e2]
   refine Finset.sum_nbij' (fun k : ℤ => k.toNat) (fun i : ℕ => (i : ℤ)) ?_ ?_ ?_ ?_ ?_
   · intro k hk
-    simp only [Finset.coe_Icc, Set.mem_Icc, Finset.coe_range, Set.mem_Iio] at hk ⊢
+    simp only [Finset.mem_Icc, Finset.mem_range] at hk ⊢
     omega
   · intro i hi
-    simp only [Finset.coe_Icc, Set.mem_Icc, Finset.coe_range, Set.mem_Iio] at hi ⊢
+    simp only [Finset.mem_Icc, Finset.mem_range] at hi ⊢
     omega
   · intro k hk
-    simp only [Finset.coe_Icc, Set.mem_Icc] at hk
-    simp only
+    simp only [Finset.mem_Icc] at hk
     omega
   · intro i _
     simp
@@ -435,19 +434,18 @@ theorem rn_D_bound (m : ℕ) : ∃ C : ℝ, 0 ≤ C ∧ ∃ n0 : ℕ, ∀ n, n0 
   obtain ⟨C, hC⟩ := hE ((m : ℤ) + 1)
   have hpv : ∀ n, pval (rnStep m).1 ((m : ℤ) + 1) n = 0 := by
     intro n
-    unfold pval
-    apply finsum_eq_zero_of_forall_eq_zero
-    intro k
-    apply finsum_eq_zero_of_forall_eq_zero
-    intro hk
-    rw [rnStep_coeff m k hk]
+    rw [pval_eq_finset_sum]
+    apply Finset.sum_eq_zero
+    intro k hk
+    rw [Finset.mem_Icc] at hk
+    rw [rnStep_coeff m k hk.2]
     simp
   obtain ⟨n0, hn0⟩ := Filter.eventually_atTop.mp hC
   refine ⟨max C 0, le_max_right _ _, n0, fun n hn hn1 => ?_⟩
   have h := hn0 n hn
-  rw [hpv, sub_zero] at h
+  simp only [hpv, sub_zero] at h
   have hpow : (n : ℝ) ^ (-((m : ℤ) + 1 + 1)) = ((n : ℝ)⁻¹) ^ (m + 2) := by
-    rw [show -((m : ℤ) + 1 + 1) = -(((m + 2 : ℕ)) : ℤ) by push_cast; ring, zpow_neg,
+    rw [show -((m : ℤ) + 1 + 1) = -(((m + 2 : ℕ)) : ℤ) by omega, zpow_neg,
       zpow_natCast, inv_pow]
   rw [hpow] at h
   have hval : phiSum rnCoeff m n - phiSum rnCoeff m (n + 1) - (((n + 1 : ℕ) : ℝ) ^ 3)⁻¹ =
@@ -470,25 +468,25 @@ theorem rnTail_governed : Governs rnSeries rnTail := by
     have h := tail_approx (phiSum rnCoeff m) (tendsto_phiSum rnCoeff rnCoeff_zero m) m C hC n0 hD
     refine ⟨2 * C, ?_⟩
     filter_upwards [Filter.eventually_ge_atTop (max n0 1)] with N hN
+    beta_reduce
     rw [rnSeries, pval_coe_mk]
     have h2 := h N (le_trans (le_max_left _ _) hN) (le_trans (le_max_right _ _) hN)
     have hpow : (N : ℝ) ^ (-((m : ℤ) + 1)) = ((N : ℝ)⁻¹) ^ (m + 1) := by
-      rw [show -((m : ℤ) + 1) = -(((m + 1 : ℕ)) : ℤ) by push_cast; ring, zpow_neg,
+      rw [show -((m : ℤ) + 1) = -(((m + 1 : ℕ)) : ℤ) by omega, zpow_neg,
         zpow_natCast, inv_pow]
     rw [hpow]
     exact h2
   intro M
-  rcases le_or_lt 0 M with hM | hM
+  rcases le_or_gt 0 M with hM | hM
   · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hM
     exact hnat m
   · -- negative orders: `pval rnSeries M = 0`, and `R_N = O(N⁻¹)`
     have hzero : ∀ n, pval rnSeries M n = 0 := by
       intro n
-      unfold pval
-      apply finsum_eq_zero_of_forall_eq_zero
-      intro k
-      apply finsum_eq_zero_of_forall_eq_zero
-      intro hk
+      rw [pval_eq_finset_sum]
+      apply Finset.sum_eq_zero
+      intro k hk
+      rw [Finset.mem_Icc] at hk
       rw [rnSeries, PowerSeries.coeff_coe, if_pos (by omega)]
       simp
     have h0 := hnat 0
@@ -568,9 +566,10 @@ theorem rnCoeff_eq_rnP (k : ℕ) (hk : k ≤ 11) : rnCoeff k = rnP k := by
       (by norm_num) 1 (fun n _ hn => rnP_D_bound n hn)
     refine ⟨2 * 105, ?_⟩
     filter_upwards [Filter.eventually_ge_atTop 1] with N hN _
+    beta_reduce
     rw [pval_coe_mk]
     have hpow : (N : ℝ) ^ (-(((11 : ℕ) : ℤ) + 1)) = ((N : ℝ)⁻¹) ^ (11 + 1) := by
-      rw [show -(((11 : ℕ) : ℤ) + 1) = -(((11 + 1 : ℕ)) : ℤ) by push_cast; ring, zpow_neg,
+      rw [show -(((11 : ℕ) : ℤ) + 1) = -(((11 + 1 : ℕ)) : ℤ) by omega, zpow_neg,
         zpow_natCast, inv_pow]
     rw [hpow]
     exact h N hN hN
@@ -580,7 +579,7 @@ theorem rnCoeff_eq_rnP (k : ℕ) (hk : k ≤ 11) : rnCoeff k = rnP k := by
     (HahnSeries.ofPowerSeries ℤ ℚ (PowerSeries.mk rnP)) Set.univ hS ((11 : ℕ) : ℤ) hA hB
     (k : ℤ) (by exact_mod_cast hk)
   rw [rnSeries, PowerSeries.coeff_coe, PowerSeries.coeff_coe, if_neg (by omega),
-    if_neg (by omega), Int.natAbs_ofNat, PowerSeries.coeff_mk, PowerSeries.coeff_mk] at h
+    if_neg (by omega), show ((k : ℤ)).natAbs = k from rfl, PowerSeries.coeff_mk, PowerSeries.coeff_mk] at h
   exact h
 
 /-- **Values.** -/
