@@ -94,6 +94,10 @@ jobs:
             "QPCF.SCF_TR'_eq_govGenSubring" \
             "QPCF.Beta.theorem_4_4_beta" \
             "QPCF.Gamma.theorem_gamma" \
+            "QPCF.Gamma.Phi_gamma_eq_zero_iff" \
+            "QPCF.Gamma.SGammaPhi_ker_eq" \
+            "QPCF.Gamma.gamma_gauss_step" \
+            "QPCF.Gamma.gamma_partialQuotients" \
             "QPCF.Gamma.strict_chain"
           do
             if grep -qF "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log; then
