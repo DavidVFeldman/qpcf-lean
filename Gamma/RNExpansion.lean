@@ -388,6 +388,7 @@ theorem pval_coe_mk (a : ℕ → ℚ) (M : ℕ) (n : ℕ) :
     omega
   · intro k hk
     simp only [Finset.mem_Icc] at hk
+    show ((k.toNat : ℕ) : ℤ) = k
     omega
   · intro i _
     simp
@@ -468,7 +469,6 @@ theorem rnTail_governed : Governs rnSeries rnTail := by
     have h := tail_approx (phiSum rnCoeff m) (tendsto_phiSum rnCoeff rnCoeff_zero m) m C hC n0 hD
     refine ⟨2 * C, ?_⟩
     filter_upwards [Filter.eventually_ge_atTop (max n0 1)] with N hN
-    beta_reduce
     rw [rnSeries, pval_coe_mk]
     have h2 := h N (le_trans (le_max_left _ _) hN) (le_trans (le_max_right _ _) hN)
     have hpow : (N : ℝ) ^ (-((m : ℤ) + 1)) = ((N : ℝ)⁻¹) ^ (m + 1) := by
@@ -566,7 +566,6 @@ theorem rnCoeff_eq_rnP (k : ℕ) (hk : k ≤ 11) : rnCoeff k = rnP k := by
       (by norm_num) 1 (fun n _ hn => rnP_D_bound n hn)
     refine ⟨2 * 105, ?_⟩
     filter_upwards [Filter.eventually_ge_atTop 1] with N hN _
-    beta_reduce
     rw [pval_coe_mk]
     have hpow : (N : ℝ) ^ (-(((11 : ℕ) : ℤ) + 1)) = ((N : ℝ)⁻¹) ^ (11 + 1) := by
       rw [show -(((11 : ℕ) : ℤ) + 1) = -(((11 + 1 : ℕ)) : ℤ) by omega, zpow_neg,
@@ -588,6 +587,6 @@ theorem rnCoeff_values :
       rnCoeff 4 = 1 / 4 ∧ rnCoeff 5 = 0 ∧ rnCoeff 6 = -1 / 12 ∧ rnCoeff 7 = 0 ∧
       rnCoeff 8 = 1 / 12 ∧ rnCoeff 9 = 0 ∧ rnCoeff 10 = -3 / 20 ∧ rnCoeff 11 = 0 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    rw [rnCoeff_eq_rnP _ (by norm_num)] <;> simp [rnP] <;> norm_num
+    rw [rnCoeff_eq_rnP _ (by norm_num)] <;> simp [rnP]
 
 end QPCF
