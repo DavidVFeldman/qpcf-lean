@@ -1,5 +1,6 @@
 import Gamma.RNExpansion
 import Gamma.Indicator
+import Gamma.FixedClass
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
@@ -39,3 +40,4 @@ import Gamma.Indicator
 #print axioms QPCF.Gamma.SGammaPhi_indSeq
 #print axioms QPCF.Gamma.idempotent_eq_indClass
 #print axioms QPCF.Gamma.indClass_eq_iff
+#print axioms QPCF.fixedClass_refutation
