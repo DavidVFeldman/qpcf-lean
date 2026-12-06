@@ -150,7 +150,7 @@ theorem basicClopen_eq_iff (S T : BSet B) :
         (U.1.superset_mem (T := S) Set.diff_subset hU : U.1.Mem S)
       have hUT : U ∈ basicClopen B T := by rw [← heq]; exact hUS
       have hc : U.1.Mem ⟨T.1ᶜ, B.compl_mem T.2⟩ :=
-        U.1.superset_mem (fun n hn => hn.2) hU
+        U.1.superset_mem (fun n (hn : n ∈ S.1 \ T.1) => hn.2) hU
       exact ((U.1.compl_mem_iff_not_mem T).mp hc) hUT
     · have hB : T.1 \ S.1 ∈ B := by
         rw [Set.diff_eq]; exact B.inter_mem T.2 (B.compl_mem S.2)
@@ -159,7 +159,7 @@ theorem basicClopen_eq_iff (S T : BSet B) :
         (U.1.superset_mem (T := T) Set.diff_subset hU : U.1.Mem T)
       have hUS : U ∈ basicClopen B S := by rw [heq]; exact hUT
       have hc : U.1.Mem ⟨S.1ᶜ, B.compl_mem S.2⟩ :=
-        U.1.superset_mem (fun n hn => hn.2) hU
+        U.1.superset_mem (fun n (hn : n ∈ T.1 \ S.1) => hn.2) hU
       exact ((U.1.compl_mem_iff_not_mem S).mp hc) hUS
   · intro hfin
     have hD : (symmDiff S.1 T.1)ᶜ ∈ B := cofinite_mem B (by rw [compl_compl]; exact hfin)
@@ -233,14 +233,14 @@ theorem basicInd_apply (S : BSet B) (U : gammaRemainder B) :
 
 theorem basicInd_isIdempotentElem (S : BSet B) : IsIdempotentElem (basicInd B S) := by
   show basicInd B S * basicInd B S = basicInd B S
-  ext U
+  ext U : 1
   show (if U.1.Mem S then (1 : ℚ⸨X⸩) else 0) * (if U.1.Mem S then 1 else 0) =
     if U.1.Mem S then 1 else 0
   split_ifs <;> simp
 
 theorem basicInd_inter (S T : BSet B) :
     basicInd B ⟨S.1 ∩ T.1, B.inter_mem S.2 T.2⟩ = basicInd B S * basicInd B T := by
-  ext U
+  ext U : 1
   show (if U.1.Mem ⟨S.1 ∩ T.1, B.inter_mem S.2 T.2⟩ then (1 : ℚ⸨X⸩) else 0) =
     (if U.1.Mem S then 1 else 0) * (if U.1.Mem T then 1 else 0)
   simp only [mem_inter_iff]
@@ -248,7 +248,7 @@ theorem basicInd_inter (S T : BSet B) :
 
 theorem basicInd_compl (S : BSet B) :
     basicInd B ⟨S.1ᶜ, B.compl_mem S.2⟩ = 1 - basicInd B S := by
-  ext U
+  ext U : 1
   show (if U.1.Mem ⟨S.1ᶜ, B.compl_mem S.2⟩ then (1 : ℚ⸨X⸩) else 0) =
     1 - (if U.1.Mem S then 1 else 0)
   simp only [GammaUltrafilter.compl_mem_iff_not_mem]
@@ -266,7 +266,7 @@ theorem basicInd_eq_iff (S T : BSet B) :
     show U.1.Mem S ↔ U.1.Mem T
     by_cases h1 : U.1.Mem S <;> by_cases h2 : U.1.Mem T <;> simp_all
   · intro h
-    ext U
+    ext U : 1
     rw [basicInd_apply, basicInd_apply]
     have : U.1.Mem S ↔ U.1.Mem T := Set.ext_iff.mp h U
     simp only [this]
@@ -297,7 +297,7 @@ theorem isIdempotentElem_iff (e : C(gammaRemainder B, ℚ⸨X⸩)) :
       exact (isClosed_singleton.preimage e.continuous).isOpen_compl
     obtain ⟨S, hS⟩ := isClopen_eq_basicClopen B ⟨hclosed, hopen⟩
     refine ⟨S, ?_⟩
-    ext U
+    ext U : 1
     show e U = if U ∈ basicClopen B S then 1 else 0
     rw [← hS]
     rcases hd U with h | h
@@ -322,8 +322,8 @@ theorem isUnit_iff (f : C(gammaRemainder B, ℚ⸨X⸩)) :
     exact zero_ne_one h2
   · intro h
     refine ⟨⟨f, ⟨fun U => (f U)⁻¹, f.continuous.inv₀ h⟩, ?_, ?_⟩, rfl⟩
-    · ext U; exact mul_inv_cancel₀ (h U)
-    · ext U; exact inv_mul_cancel₀ (h U)
+    · ext U : 1; exact mul_inv_cancel₀ (h U)
+    · ext U : 1; exact inv_mul_cancel₀ (h U)
 
 /-- The even numbers, as a member of every governing structure. -/
 def evenSet : BSet B :=
@@ -405,7 +405,7 @@ theorem eq_top_of_forall_not_le (I : Ideal C(gammaRemainder B, ℚ⸨X⸩))
           (fun V hV => (f U).continuous.continuousAt.inv₀ (hSf U V hV))
           (fun _ _ => continuousAt_const)⟩
     have hH : basicInd B (S U) = H * f U := by
-      ext V
+      ext V : 1
       show (if V ∈ basicClopen B (S U) then (1 : ℚ⸨X⸩) else 0) =
         (if V ∈ basicClopen B (S U) then (f U V)⁻¹ else 0) * f U V
       split_ifs with hV
@@ -419,7 +419,7 @@ theorem eq_top_of_forall_not_le (I : Ideal C(gammaRemainder B, ℚ⸨X⸩))
   have hprod := one_sub_prod_one_sub_mem I t (fun U => basicInd B (S U))
     (fun U _ => hind U)
   have hzero : ∏ U ∈ t, (1 - basicInd B (S U)) = 0 := by
-    ext V
+    ext V : 1
     obtain ⟨U, hUt, hVU⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ V))
     have hev : evalHom B V (∏ U ∈ t, (1 - basicInd B (S U))) = 0 := by
       rw [map_prod]
@@ -493,14 +493,16 @@ theorem continuous_pointMap (e : C(gammaRemainder B', ℚ⸨X⸩) →+* C(gammaR
     simp only [Set.mem_preimage, Set.mem_compl_iff, Set.mem_singleton_iff]
     constructor
     · intro hU h0
+      have hU' : (pointMap B B' e he U).1.Mem S := hU
       have h1 := (pointMap_spec B B' e he U (basicInd B' S)).mpr h0
-      rw [basicInd_apply, if_pos hU] at h1
+      rw [basicInd_apply, if_pos hU'] at h1
       exact one_ne_zero h1
     · intro hne
       by_contra hU
+      have hU' : ¬ (pointMap B B' e he U).1.Mem S := hU
       apply hne
       apply (pointMap_spec B B' e he U (basicInd B' S)).mp
-      rw [basicInd_apply, if_neg hU]
+      rw [basicInd_apply, if_neg hU']
   rw [hpre]
   exact isOpen_compl_singleton.preimage (e (basicInd B' S)).continuous
 
@@ -525,16 +527,14 @@ theorem nonempty_ringEquiv_iff :
       intro g
       rw [pointMap_spec, pointMap_spec]
       simp
-    exact ⟨{ toFun := ψ, invFun := ψ', left_inv := hl, right_inv := hr,
-      continuous_toFun := continuous_pointMap B B' _ _,
-      continuous_invFun := continuous_pointMap B' B _ _ }⟩
+    exact ⟨⟨⟨ψ, ψ', hl, hr⟩, continuous_pointMap B B' _ _, continuous_pointMap B' B _ _⟩⟩
   · rintro ⟨h⟩
     exact ⟨{ toFun := fun f => f.comp (h.symm : C(gammaRemainder B', gammaRemainder B)),
       invFun := fun g => g.comp (h : C(gammaRemainder B, gammaRemainder B')),
-      left_inv := fun f => by ext U; simp,
-      right_inv := fun g => by ext V; simp,
-      map_mul' := fun f g => by ext V; rfl,
-      map_add' := fun f g => by ext V; rfl }⟩
+      left_inv := fun f => by ext U : 1; simp,
+      right_inv := fun g => by ext V : 1; simp,
+      map_mul' := fun f g => by ext V : 1; rfl,
+      map_add' := fun f g => by ext V : 1; rfl }⟩
 
 /-- **Classification.**  The quotient rings `A_B = S(B)/flat` and `A_B'` are
 isomorphic iff the spaces of regimes `X_B` and `X_B'` are homeomorphic. -/
