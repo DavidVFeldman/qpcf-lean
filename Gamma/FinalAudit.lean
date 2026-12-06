@@ -1,4 +1,4 @@
-import Gamma.StoneFin
+import Gamma.Cantor
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
@@ -18,6 +18,9 @@ import Gamma.StoneFin
 #print axioms QPCF.Gamma.nonempty_quotientRingEquiv_iff
 #print axioms QPCF.Gamma.nonempty_finIso_iff
 #print axioms QPCF.Gamma.classification
+#print axioms QPCF.Gamma.quotientRingEquiv_EP_Beatty
+#print axioms QPCF.Gamma.not_quotientRingEquiv_EP_top
+#print axioms QPCF.Gamma.not_quotientRingEquiv_Beatty_top
 
 -- EP endpoint exercises.
 #check QPCF.Gamma.Phi_gamma_surjective QPCF.Gamma.EP

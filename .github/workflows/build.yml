@@ -104,6 +104,9 @@ jobs:
             "QPCF.Gamma.isMaximal_iff_eq_evalIdeal" \
             "QPCF.Gamma.nonempty_quotientRingEquiv_iff" \
             "QPCF.Gamma.classification" \
+            "QPCF.Gamma.quotientRingEquiv_EP_Beatty" \
+            "QPCF.Gamma.not_quotientRingEquiv_EP_top" \
+            "QPCF.Gamma.not_quotientRingEquiv_Beatty_top" \
             "QPCF.Gamma.strict_chain"
           do
             if grep -qF "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log; then
