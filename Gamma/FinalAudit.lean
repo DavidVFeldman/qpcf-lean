@@ -1,10 +1,12 @@
-import Gamma.KernelFlat
+import Gamma.GaussStep
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
 #print axioms QPCF.Gamma.theorem_gamma
 #print axioms QPCF.Gamma.Phi_gamma_eq_zero_iff
 #print axioms QPCF.Gamma.SGammaPhi_ker_eq
+#print axioms QPCF.Gamma.gamma_gauss_step
+#print axioms QPCF.Gamma.gamma_partialQuotients
 
 -- EP endpoint exercises.
 #check QPCF.Gamma.Phi_gamma_surjective QPCF.Gamma.EP
