@@ -150,7 +150,7 @@ theorem basicClopen_eq_iff (S T : BSet B) :
         (U.1.superset_mem (T := S) Set.diff_subset hU : U.1.Mem S)
       have hUT : U ∈ basicClopen B T := by rw [← heq]; exact hUS
       have hc : U.1.Mem ⟨T.1ᶜ, B.compl_mem T.2⟩ :=
-        U.1.superset_mem (fun n (hn : n ∈ S.1 \ T.1) => hn.2) hU
+        U.1.superset_mem (S := ⟨S.1 \ T.1, hB⟩) (fun n (hn : n ∈ S.1 \ T.1) => hn.2) hU
       exact ((U.1.compl_mem_iff_not_mem T).mp hc) hUT
     · have hB : T.1 \ S.1 ∈ B := by
         rw [Set.diff_eq]; exact B.inter_mem T.2 (B.compl_mem S.2)
@@ -159,7 +159,7 @@ theorem basicClopen_eq_iff (S T : BSet B) :
         (U.1.superset_mem (T := T) Set.diff_subset hU : U.1.Mem T)
       have hUS : U ∈ basicClopen B S := by rw [heq]; exact hUT
       have hc : U.1.Mem ⟨S.1ᶜ, B.compl_mem S.2⟩ :=
-        U.1.superset_mem (fun n (hn : n ∈ T.1 \ S.1) => hn.2) hU
+        U.1.superset_mem (S := ⟨T.1 \ S.1, hB⟩) (fun n (hn : n ∈ T.1 \ S.1) => hn.2) hU
       exact ((U.1.compl_mem_iff_not_mem S).mp hc) hUS
   · intro hfin
     have hD : (symmDiff S.1 T.1)ᶜ ∈ B := cofinite_mem B (by rw [compl_compl]; exact hfin)
@@ -506,6 +506,16 @@ theorem continuous_pointMap (e : C(gammaRemainder B', ℚ⸨X⸩) →+* C(gammaR
   rw [hpre]
   exact isOpen_compl_singleton.preimage (e (basicInd B' S)).continuous
 
+/-- Composition with a homeomorphism of regime spaces is a ring isomorphism. -/
+noncomputable def compHomeomorphRingEquiv (h : gammaRemainder B ≃ₜ gammaRemainder B') :
+    C(gammaRemainder B, ℚ⸨X⸩) ≃+* C(gammaRemainder B', ℚ⸨X⸩) where
+  toFun f := f.comp (h.symm : C(gammaRemainder B', gammaRemainder B))
+  invFun g := g.comp (h : C(gammaRemainder B, gammaRemainder B'))
+  left_inv f := by ext U : 1; simp
+  right_inv g := by ext V : 1; simp
+  map_mul' f g := by ext V : 1; rfl
+  map_add' f g := by ext V : 1; rfl
+
 /-- **Classification, function-ring form.**  `C(X_B, ℚ((t)))` and
 `C(X_B', ℚ((t)))` are isomorphic rings iff `X_B` and `X_B'` are homeomorphic. -/
 theorem nonempty_ringEquiv_iff :
@@ -527,14 +537,11 @@ theorem nonempty_ringEquiv_iff :
       intro g
       rw [pointMap_spec, pointMap_spec]
       simp
-    exact ⟨⟨⟨ψ, ψ', hl, hr⟩, continuous_pointMap B B' _ _, continuous_pointMap B' B _ _⟩⟩
+    exact ⟨⟨⟨ψ, ψ', hl, hr⟩,
+      continuous_pointMap B B' (φ.symm : C(gammaRemainder B', ℚ⸨X⸩) →+* _) φ.symm.surjective,
+      continuous_pointMap B' B (φ : C(gammaRemainder B, ℚ⸨X⸩) →+* _) φ.surjective⟩⟩
   · rintro ⟨h⟩
-    exact ⟨{ toFun := fun f => f.comp (h.symm : C(gammaRemainder B', gammaRemainder B)),
-      invFun := fun g => g.comp (h : C(gammaRemainder B, gammaRemainder B')),
-      left_inv := fun f => by ext U : 1; simp,
-      right_inv := fun g => by ext V : 1; simp,
-      map_mul' := fun f g => by ext V : 1; rfl,
-      map_add' := fun f g => by ext V : 1; rfl }⟩
+    exact ⟨compHomeomorphRingEquiv B B' h⟩
 
 /-- **Classification.**  The quotient rings `A_B = S(B)/flat` and `A_B'` are
 isomorphic iff the spaces of regimes `X_B` and `X_B'` are homeomorphic. -/
