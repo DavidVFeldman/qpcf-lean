@@ -1,4 +1,5 @@
 import Gamma.RNExpansion
+import Gamma.Indicator
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
@@ -34,3 +35,7 @@ import Gamma.RNExpansion
 #check QPCF.Gamma.theorem_gamma (⊤ : QPCF.Gamma.GoverningStructure)
 #print axioms QPCF.rnTail_governed
 #print axioms QPCF.rnCoeff_values
+#print axioms QPCF.Gamma.indSeq_mem_SGamma
+#print axioms QPCF.Gamma.SGammaPhi_indSeq
+#print axioms QPCF.Gamma.idempotent_eq_indClass
+#print axioms QPCF.Gamma.indClass_eq_iff
