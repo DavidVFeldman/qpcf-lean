@@ -1,4 +1,4 @@
-import Gamma.PartialQuotients
+import Gamma.Dictionary
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
@@ -8,6 +8,14 @@ import Gamma.PartialQuotients
 #print axioms QPCF.Gamma.gamma_gauss_step
 #print axioms QPCF.Gamma.gamma_partialQuotients
 #print axioms QPCF.Gamma.gamma_partialQuotients_of_irrational
+#print axioms QPCF.Gamma.isIdempotentElem_iff
+#print axioms QPCF.Gamma.basicInd_eq_iff
+#print axioms QPCF.Gamma.isUnit_iff
+#print axioms QPCF.Gamma.exists_zero_divisors
+#print axioms QPCF.Gamma.isMaximal_iff_eq_evalIdeal
+#print axioms QPCF.Gamma.evalIdeal_injective
+#print axioms QPCF.Gamma.nonempty_ringEquiv_iff
+#print axioms QPCF.Gamma.nonempty_quotientRingEquiv_iff
 
 -- EP endpoint exercises.
 #check QPCF.Gamma.Phi_gamma_surjective QPCF.Gamma.EP
