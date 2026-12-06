@@ -1,4 +1,4 @@
-import Gamma.Cantor
+import Gamma.RNExpansion
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
@@ -32,3 +32,5 @@ import Gamma.Cantor
 #check QPCF.Gamma.Phi_gamma_surjective (⊤ : QPCF.Gamma.GoverningStructure)
 #check QPCF.Gamma.SGamma_eq_SGovGamma (⊤ : QPCF.Gamma.GoverningStructure)
 #check QPCF.Gamma.theorem_gamma (⊤ : QPCF.Gamma.GoverningStructure)
+#print axioms QPCF.rnTail_governed
+#print axioms QPCF.rnCoeff_values
