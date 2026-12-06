@@ -1,4 +1,4 @@
-import Gamma.Dictionary
+import Gamma.StoneFin
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
@@ -16,6 +16,8 @@ import Gamma.Dictionary
 #print axioms QPCF.Gamma.evalIdeal_injective
 #print axioms QPCF.Gamma.nonempty_ringEquiv_iff
 #print axioms QPCF.Gamma.nonempty_quotientRingEquiv_iff
+#print axioms QPCF.Gamma.nonempty_finIso_iff
+#print axioms QPCF.Gamma.classification
 
 -- EP endpoint exercises.
 #check QPCF.Gamma.Phi_gamma_surjective QPCF.Gamma.EP
