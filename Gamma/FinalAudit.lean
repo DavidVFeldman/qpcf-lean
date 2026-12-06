@@ -1,6 +1,7 @@
 import Gamma.RNExpansion
 import Gamma.Indicator
 import Gamma.FixedClass
+import Gamma.RNBernoulli
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
@@ -41,3 +42,6 @@ import Gamma.FixedClass
 #print axioms QPCF.Gamma.idempotent_eq_indClass
 #print axioms QPCF.Gamma.indClass_eq_iff
 #print axioms QPCF.fixedClass_refutation
+#print axioms QPCF.rnCoeff_bernoulli
+#print axioms QPCF.rnCoeff_odd_zero
+#print axioms QPCF.rnTail_governed_bernoulli

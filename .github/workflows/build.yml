@@ -114,6 +114,9 @@ jobs:
             "QPCF.Gamma.idempotent_eq_indClass" \
             "QPCF.Gamma.indClass_eq_iff" \
             "QPCF.fixedClass_refutation" \
+            "QPCF.rnCoeff_bernoulli" \
+            "QPCF.rnCoeff_odd_zero" \
+            "QPCF.rnTail_governed_bernoulli" \
             "QPCF.Gamma.strict_chain"
           do
             if grep -qF "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log; then
