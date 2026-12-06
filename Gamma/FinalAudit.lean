@@ -1,4 +1,4 @@
-import Gamma.GaussStep
+import Gamma.PartialQuotients
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
@@ -7,6 +7,7 @@ import Gamma.GaussStep
 #print axioms QPCF.Gamma.SGammaPhi_ker_eq
 #print axioms QPCF.Gamma.gamma_gauss_step
 #print axioms QPCF.Gamma.gamma_partialQuotients
+#print axioms QPCF.Gamma.gamma_partialQuotients_of_irrational
 
 -- EP endpoint exercises.
 #check QPCF.Gamma.Phi_gamma_surjective QPCF.Gamma.EP

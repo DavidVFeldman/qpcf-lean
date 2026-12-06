@@ -98,6 +98,7 @@ jobs:
             "QPCF.Gamma.SGammaPhi_ker_eq" \
             "QPCF.Gamma.gamma_gauss_step" \
             "QPCF.Gamma.gamma_partialQuotients" \
+            "QPCF.Gamma.gamma_partialQuotients_of_irrational" \
             "QPCF.Gamma.strict_chain"
           do
             if grep -qF "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log; then
