@@ -283,7 +283,7 @@ theorem covering_bound (b : ℕ → ℝ) (c : Finset ℝ) (C' : ℝ) (hC' : 0 �
   · intro n
     by_cases hn : n ≤ max M N0
     · exact ⟨b n, Finset.mem_union_left _ (Finset.mem_image_of_mem b
-        (Finset.mem_range.mpr (by omega))), by simp⟩
+        (Finset.mem_range.mpr (by omega))), by simp [hδ.le]⟩
     · push_neg at hn
       have hnM : M < n := lt_of_le_of_lt (le_max_left _ _) hn
       have hnN : N0 ≤ n := le_trans (le_max_right _ _) hn.le
