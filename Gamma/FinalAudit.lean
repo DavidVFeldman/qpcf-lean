@@ -2,6 +2,7 @@ import Gamma.RNExpansion
 import Gamma.Indicator
 import Gamma.FixedClass
 import Gamma.RNBernoulli
+import Gamma.RNPartialQuotients
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
@@ -45,3 +46,4 @@ import Gamma.RNBernoulli
 #print axioms QPCF.rnCoeff_bernoulli
 #print axioms QPCF.rnCoeff_odd_zero
 #print axioms QPCF.rnTail_governed_bernoulli
+#print axioms QPCF.rnTail_partialQuotients
