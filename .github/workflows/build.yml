@@ -118,6 +118,14 @@ jobs:
             "QPCF.rnCoeff_odd_zero" \
             "QPCF.rnTail_governed_bernoulli" \
             "QPCF.rnTail_partialQuotients" \
+            "QPCF.pq_of_between" \
+            "QPCF.sqrtOneAdd_partialQuotients" \
+            "QPCF.sqrtNinth_class0" \
+            "QPCF.sqrtNinth_class1" \
+            "QPCF.sqrtNinth_class2" \
+            "QPCF.sqrtNinth_class4mod27" \
+            "QPCF.sqrtNinth_class5mod27" \
+            "QPCF.expInv_partialQuotients" \
             "QPCF.Gamma.strict_chain"
           do
             if grep -qF "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log; then
