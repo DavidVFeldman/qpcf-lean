@@ -187,7 +187,8 @@ theorem fixedLevelSeq_track (t : ZHat) (m : ℕ) (j : ℕ) (hjm : j ≤ m) (n : 
     · have ht := (dvd_iff_of_threadClass t hjm hn).mp hd
       simp [hd, ht]
     · have ht : ¬ ZHat.proj j t = 0 := fun h => hd ((dvd_iff_of_threadClass t hjm hn).mpr h)
-      simp [hd, ht]
+      rw [if_neg ht, if_neg hd]
+      simp
 
 /-- The arm-(A) data at the thread `t` through depth `m`, on the level-`m` class. -/
 theorem fixedLevelSeq_armA_data (t : ZHat) (m : ℕ) :
@@ -208,7 +209,7 @@ theorem fixedLevelSeq_armA_data (t : ZHat) (m : ℕ) :
     · unfold fcE
       by_cases ht : ZHat.proj j.1 t = 0
       · exact ⟨(n : ℤ) + 1, by simp [hj, ht]⟩
-      · exact ⟨(n : ℤ), by simp [hj, ht]⟩
+      · exact ⟨(n : ℤ), by rw [if_neg ht]; simp [hj]⟩
   · intro j hj
     filter_upwards [eventually_ge_atTop 1] with n hn _
     rw [fcPol_eval, if_neg (by omega)]
