@@ -138,6 +138,13 @@ jobs:
             "QPCF.exists_real_with_pq" \
             "QPCF.fixedLevelSeq_mem" \
             "QPCF.armA_fixedLevel_refutation" \
+            "QPCF.Gamma.finite_clusters_of_govGamma" \
+            "QPCF.Gamma.closure_range_subset" \
+            "QPCF.Gamma.covering_bound" \
+            "QPCF.Gamma.hu_finite_clusters" \
+            "QPCF.Gamma.hu_closure_countable" \
+            "QPCF.Gamma.hu_dimH_closure" \
+            "QPCF.Gamma.hu_covering" \
             "QPCF.Gamma.strict_chain"
           do
             if grep -qF "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log; then

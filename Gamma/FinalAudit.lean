@@ -6,6 +6,7 @@ import Gamma.RNPartialQuotients
 import Gamma.WorkedExamples
 import Gamma.AuxLemmas
 import Gamma.ArmAFixedLevel
+import Gamma.HuDimension
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
@@ -71,3 +72,10 @@ import Gamma.ArmAFixedLevel
 #print axioms QPCF.exists_real_with_pq
 #print axioms QPCF.fixedLevelSeq_mem
 #print axioms QPCF.armA_fixedLevel_refutation
+#print axioms QPCF.Gamma.finite_clusters_of_govGamma
+#print axioms QPCF.Gamma.closure_range_subset
+#print axioms QPCF.Gamma.covering_bound
+#print axioms QPCF.Gamma.hu_finite_clusters
+#print axioms QPCF.Gamma.hu_closure_countable
+#print axioms QPCF.Gamma.hu_dimH_closure
+#print axioms QPCF.Gamma.hu_covering
