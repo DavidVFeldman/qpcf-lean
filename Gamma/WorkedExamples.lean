@@ -62,7 +62,7 @@ theorem sqrtOneAdd_partialQuotients (n : ℕ) (hn : 1 ≤ n) :
   -- y = 1/(x-1) = n(x+1)
   have hx1pos : 0 < x - 1 := by linarith
   have hnx : (n : ℝ) * (x ^ 2 - 1) = 1 := by
-    rw [hsq]; field_simp
+    rw [hsq]; field_simp <;> ring
   have hy : (x - 1)⁻¹ = (n : ℝ) * x + n := by
     apply inv_eq_of_mul_eq_one_right
     linear_combination hnx

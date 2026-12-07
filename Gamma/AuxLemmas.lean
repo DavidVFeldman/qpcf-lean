@@ -72,7 +72,7 @@ theorem laurentPoly_bound (h : ℤ → ℚ) (u v : ℤ) (n : ℕ) (hn : 1 ≤ n)
   rw [Finset.sum_mul]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k hk => ?_)
   rw [Finset.mem_Icc] at hk
-  rw [abs_mul, abs_of_pos (zpow_pos (by linarith) _)]
+  rw [abs_mul, abs_of_pos (zpow_pos (by linarith : (0 : ℝ) < n) (-k))]
   exact mul_le_mul_of_nonneg_left (zpow_le_zpow_right₀ hN (by omega)) (abs_nonneg _)
 
 /-- If `D q ∈ ℤ[x]` and `n ≡ n' (mod D)`, then `q(n) - q(n') ∈ ℤ`; so the fractional
