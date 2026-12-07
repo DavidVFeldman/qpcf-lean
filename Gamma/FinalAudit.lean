@@ -5,6 +5,7 @@ import Gamma.RNBernoulli
 import Gamma.RNPartialQuotients
 import Gamma.WorkedExamples
 import Gamma.AuxLemmas
+import Gamma.ArmAFixedLevel
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
@@ -67,3 +68,6 @@ import Gamma.AuxLemmas
 #print axioms QPCF.Gamma.eventuallyPeriodic_residueClass
 #print axioms QPCF.Gamma.eventuallyPeriodic_of_finite
 #print axioms QPCF.Gamma.eventuallyPeriodic_of_cofinite
+#print axioms QPCF.exists_real_with_pq
+#print axioms QPCF.fixedLevelSeq_mem
+#print axioms QPCF.armA_fixedLevel_refutation

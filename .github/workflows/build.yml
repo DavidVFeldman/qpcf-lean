@@ -133,9 +133,11 @@ jobs:
             "QPCF.Gamma.eval_sub_eval_isInt" \
             "QPCF.Gamma.govAtGamma_polyBound" \
             "QPCF.Gamma.eventuallyPeriodic_const_on_class" \
-            "QPCF.Gamma.eventuallyPeriodic_residueClass" \
             "QPCF.Gamma.eventuallyPeriodic_of_finite" \
             "QPCF.Gamma.eventuallyPeriodic_of_cofinite" \
+            "QPCF.exists_real_with_pq" \
+            "QPCF.fixedLevelSeq_mem" \
+            "QPCF.armA_fixedLevel_refutation" \
             "QPCF.Gamma.strict_chain"
           do
             if grep -qF "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log; then
