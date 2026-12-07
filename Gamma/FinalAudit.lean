@@ -3,6 +3,9 @@ import Gamma.Indicator
 import Gamma.FixedClass
 import Gamma.RNBernoulli
 import Gamma.RNPartialQuotients
+import Gamma.WorkedExamples
+import Gamma.AuxLemmas
+import Gamma.ArmAFixedLevel
 
 #print axioms QPCF.Gamma.Phi_gamma_surjective
 #print axioms QPCF.Gamma.SGamma_eq_SGovGamma
@@ -47,3 +50,24 @@ import Gamma.RNPartialQuotients
 #print axioms QPCF.rnCoeff_odd_zero
 #print axioms QPCF.rnTail_governed_bernoulli
 #print axioms QPCF.rnTail_partialQuotients
+#print axioms QPCF.pq_of_between
+#print axioms QPCF.sqrtOneAdd_partialQuotients
+#print axioms QPCF.sqrtNinth_class0
+#print axioms QPCF.sqrtNinth_class1
+#print axioms QPCF.sqrtNinth_class2
+#print axioms QPCF.sqrtNinth_class4mod27
+#print axioms QPCF.sqrtNinth_class5mod27
+#print axioms QPCF.expInv_partialQuotients
+#print axioms QPCF.Gamma.basicClopen_subset_iff
+#print axioms QPCF.Gamma.basicClopen_eq_empty_iff
+#print axioms QPCF.Gamma.basicClopen_eq_univ_iff
+#print axioms QPCF.Gamma.laurentPoly_bound
+#print axioms QPCF.Gamma.eval_sub_eval_isInt
+#print axioms QPCF.Gamma.govAtGamma_polyBound
+#print axioms QPCF.Gamma.eventuallyPeriodic_const_on_class
+#print axioms QPCF.Gamma.eventuallyPeriodic_residueClass
+#print axioms QPCF.Gamma.eventuallyPeriodic_of_finite
+#print axioms QPCF.Gamma.eventuallyPeriodic_of_cofinite
+#print axioms QPCF.exists_real_with_pq
+#print axioms QPCF.fixedLevelSeq_mem
+#print axioms QPCF.armA_fixedLevel_refutation

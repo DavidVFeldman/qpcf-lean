@@ -118,6 +118,26 @@ jobs:
             "QPCF.rnCoeff_odd_zero" \
             "QPCF.rnTail_governed_bernoulli" \
             "QPCF.rnTail_partialQuotients" \
+            "QPCF.pq_of_between" \
+            "QPCF.sqrtOneAdd_partialQuotients" \
+            "QPCF.sqrtNinth_class0" \
+            "QPCF.sqrtNinth_class1" \
+            "QPCF.sqrtNinth_class2" \
+            "QPCF.sqrtNinth_class4mod27" \
+            "QPCF.sqrtNinth_class5mod27" \
+            "QPCF.expInv_partialQuotients" \
+            "QPCF.Gamma.basicClopen_subset_iff" \
+            "QPCF.Gamma.basicClopen_eq_empty_iff" \
+            "QPCF.Gamma.basicClopen_eq_univ_iff" \
+            "QPCF.Gamma.laurentPoly_bound" \
+            "QPCF.Gamma.eval_sub_eval_isInt" \
+            "QPCF.Gamma.govAtGamma_polyBound" \
+            "QPCF.Gamma.eventuallyPeriodic_const_on_class" \
+            "QPCF.Gamma.eventuallyPeriodic_of_finite" \
+            "QPCF.Gamma.eventuallyPeriodic_of_cofinite" \
+            "QPCF.exists_real_with_pq" \
+            "QPCF.fixedLevelSeq_mem" \
+            "QPCF.armA_fixedLevel_refutation" \
             "QPCF.Gamma.strict_chain"
           do
             if grep -qF "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log; then
