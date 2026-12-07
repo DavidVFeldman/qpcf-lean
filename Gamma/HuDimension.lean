@@ -144,16 +144,18 @@ theorem finite_clusters_of_govGamma {F : C(gammaRemainder B, ℚ⸨X⸩)} {b : �
     rw [basicClopen_empty] at hV0
     exact hV0
   refine ⟨t.image c, ∑ U ∈ t, |C U|, Finset.sum_nonneg fun _ _ => abs_nonneg _, ?_⟩
+  obtain ⟨Nb, hNb⟩ := Set.Finite.bddAbove hfin
   have hev : ∀ᶠ n in atTop, n ∉ Dᶜ := by
-    rw [← Nat.cofinite_eq_atTop]
-    exact hfin.eventually_cofinite_nmem
+    filter_upwards [eventually_gt_atTop Nb] with n hn hmem
+    have := hNb hmem
+    omega
   filter_upwards [hev, eventually_ge_atTop 1] with n hn hn1
   have hnD : n ∈ D := by simpa using hn
   obtain ⟨U, hUt, hnU⟩ := Set.mem_iUnion₂.mp hnD
   refine ⟨c U, Finset.mem_image_of_mem c hUt, ?_⟩
   have h1 := hb U n hnU hn1
   have hle : C U ≤ ∑ U ∈ t, |C U| :=
-    le_trans (le_abs_self _) (Finset.single_le_sum (fun _ _ => abs_nonneg _) hUt)
+    le_trans (le_abs_self _) (Finset.single_le_sum (f := fun U => |C U|) (fun U _ => abs_nonneg (C U)) hUt)
   have hnpos : (0 : ℝ) < n := by exact_mod_cast hn1
   exact le_trans h1 (div_le_div_of_nonneg_right hle hnpos.le)
 
@@ -254,16 +256,14 @@ theorem covering_bound (b : ℕ → ℝ) (c : Finset ℝ) (C' : ℝ) (hC' : 0 �
     (c ×ˢ Finset.Icc (-(J : ℤ)) J).image (fun p => p.1 + (p.2 : ℝ) * δ) with hP
   refine ⟨P, ?_, ?_⟩
   · have hc1 : (P.card : ℝ) ≤ (max M N0 + 1 : ℕ) + c.card * (2 * J + 1) := by
-      have := Finset.card_union_le ((Finset.range (max M N0 + 1)).image b)
-        ((c ×ˢ Finset.Icc (-(J : ℤ)) J).image (fun p => p.1 + (p.2 : ℝ) * δ))
-      have h1 := Finset.card_image_le (s := Finset.range (max M N0 + 1)) (f := b)
-      have h2 := Finset.card_image_le (s := c ×ˢ Finset.Icc (-(J : ℤ)) J)
-        (f := fun p => p.1 + (p.2 : ℝ) * δ)
-      rw [Finset.card_range] at h1
-      rw [Finset.card_product, Int.card_Icc] at h2
-      have h3 : ((J : ℤ) + 1 - -(J : ℤ)).toNat = 2 * J + 1 := by omega
-      rw [h3] at h2
-      have : P.card ≤ (max M N0 + 1) + c.card * (2 * J + 1) := by omega
+      have : P.card ≤ (max M N0 + 1) + c.card * (2 * J + 1) := by
+        rw [hP]
+        refine le_trans (Finset.card_union_le _ _) (Nat.add_le_add ?_ ?_)
+        · exact le_trans Finset.card_image_le (by simp)
+        · refine le_trans Finset.card_image_le ?_
+          rw [Finset.card_product, Int.card_Icc]
+          have h3 : ((J : ℤ) + 1 - -(J : ℤ)).toNat = 2 * J + 1 := by omega
+          rw [h3]
       exact_mod_cast this
     have hmax : ((max M N0 + 1 : ℕ) : ℝ) ≤ (M : ℝ) + N0 + 1 := by
       have : max M N0 ≤ M + N0 := max_le (Nat.le_add_right _ _) (Nat.le_add_left _ _)
@@ -273,8 +273,9 @@ theorem covering_bound (b : ℕ → ℝ) (c : Finset ℝ) (C' : ℝ) (hC' : 0 �
     have hN0 : (0 : ℝ) ≤ N0 := Nat.cast_nonneg _
     calc (P.card : ℝ) ≤ (max M N0 + 1 : ℕ) + c.card * (2 * J + 1) := hc1
       _ ≤ (D + 1 + N0 + 1) + c.card * (2 * (C' * D + 1) + 1) := by
-          gcongr
-          linarith
+          have hJc := mul_le_mul_of_nonneg_left hJ2 hcard0
+          have hmax' : ((max M N0 + 1 : ℕ) : ℝ) ≤ D + 1 + N0 + 1 := by linarith
+          nlinarith
       _ ≤ (3 + N0 + c.card * (2 * C' + 3)) * D := by
           nlinarith [mul_le_mul_of_nonneg_left hD1 hN0,
             mul_le_mul_of_nonneg_left hD1 hcard0,
@@ -300,8 +301,8 @@ theorem covering_bound (b : ℕ → ℝ) (c : Finset ℝ) (C' : ℝ) (hC' : 0 �
         have h2 : C' / (M : ℝ) ^ e ≤ C' / D ^ e :=
           div_le_div_of_nonneg_left hC' (by positivity) (pow_le_pow_left₀ hDpos.le hMD e)
         have h3 : C' / D ^ e = C' * D * δ := by
-          field_simp
-          linear_combination C' * hDe
+          rw [div_eq_iff (pow_pos hDpos e).ne']
+          linear_combination (-C') * hDe
         rw [h3] at h2
         have h4 : C' * D * δ ≤ (J : ℝ) * δ := mul_le_mul_of_nonneg_right hJ1 hδ.le
         linarith
