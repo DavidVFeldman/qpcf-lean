@@ -88,15 +88,15 @@ theorem pq_of_between (k : ℕ) : ∀ (a : ℕ → ℤ) (b : ℤ) (x : ℝ),
       rcases hx with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · right
         constructor
-        · have h := (inv_lt_inv₀ hy0 hVi0).mpr (by linarith : x - a 0 < V⁻¹)
+        · have h := (inv_lt_inv₀ hVi0 hy0).mpr (by linarith : x - a 0 < V⁻¹)
           rwa [inv_inv] at h
-        · have h := (inv_lt_inv₀ hUi0 hy0).mpr (by linarith : U⁻¹ < x - a 0)
+        · have h := (inv_lt_inv₀ hy0 hUi0).mpr (by linarith : U⁻¹ < x - a 0)
           rwa [inv_inv] at h
       · left
         constructor
-        · have h := (inv_lt_inv₀ hy0 hUi0).mpr (by linarith : x - a 0 < U⁻¹)
+        · have h := (inv_lt_inv₀ hUi0 hy0).mpr (by linarith : x - a 0 < U⁻¹)
           rwa [inv_inv] at h
-        · have h := (inv_lt_inv₀ hVi0 hy0).mpr (by linarith : V⁻¹ < x - a 0)
+        · have h := (inv_lt_inv₀ hy0 hVi0).mpr (by linarith : V⁻¹ < x - a 0)
           rwa [inv_inv] at h
     have hk : 0 < k → 1 ≤ b := fun _ => hb (Nat.succ_pos k)
     obtain ⟨h1, h2⟩ := ih a' b ((x - a 0)⁻¹) (fun i hi1 hi2 => ha'1 i hi2) hk hx'
