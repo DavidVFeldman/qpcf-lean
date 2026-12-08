@@ -345,19 +345,43 @@ theorem fractIter_abs_le (a : ℕ → ℝ) (m n : ℕ) : |fractIter a m n| ≤ 1
   rw [abs_of_nonneg (Int.fract_nonneg _)]
   exact (Int.fract_lt_one _).le
 
-/-- **Finitely many cluster values** for `{aₙ^{(m)}}`. -/
+/-- Clamping to `[0, 1]` moves no point of `[0, 1]` farther from `x`. -/
+theorem abs_sub_clamp_le {b x : ℝ} (hb0 : 0 ≤ b) (hb1 : b ≤ 1) :
+    |b - max 0 (min x 1)| ≤ |b - x| := by
+  rcases le_total x 1 with h1 | h1
+  · rw [min_eq_left h1]
+    rcases le_total x 0 with h0 | h0
+    · rw [max_eq_left h0, abs_of_nonneg (by linarith : (0 : ℝ) ≤ b - 0),
+        abs_of_nonneg (by linarith : (0 : ℝ) ≤ b - x)]
+      linarith
+    · rw [max_eq_right h0]
+  · rw [min_eq_right h1, max_eq_right (by norm_num : (0 : ℝ) ≤ 1),
+      abs_of_nonpos (by linarith : b - 1 ≤ 0), abs_of_nonpos (by linarith : b - x ≤ 0)]
+    linarith
+
+/-- **Finitely many cluster values in `[0, 1]`** for `{aₙ^{(m)}}`. -/
 theorem hu_finite_clusters {F : C(gammaRemainder B, ℚ⸨X⸩)} {a : ℕ → ℝ}
     (hgov : GovGamma B F a) (hirr : ∀ U, ¬ IsRat (F U)) (m : ℕ) :
-    ∃ (c : Finset ℝ) (C : ℝ), 0 ≤ C ∧
+    ∃ (c : Finset ℝ) (C : ℝ), 0 ≤ C ∧ (∀ x ∈ c, x ∈ Set.Icc (0 : ℝ) 1) ∧
       ∀ᶠ n in atTop, ∃ x ∈ c, |fractIter a m n - x| ≤ C / n := by
+  classical
   obtain ⟨Fb, hFb⟩ := fractIter_mem B hgov hirr m
-  exact finite_clusters_of_govGamma B hFb 1 (fractIter_abs_le a m)
+  obtain ⟨c, C, hC, h⟩ := finite_clusters_of_govGamma B hFb 1 (fractIter_abs_le a m)
+  refine ⟨c.image (fun x => max 0 (min x 1)), C, hC, ?_, ?_⟩
+  · intro y hy
+    obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy
+    exact ⟨le_max_left _ _, max_le zero_le_one (min_le_right _ _)⟩
+  · filter_upwards [h] with n hn
+    obtain ⟨x, hx, hbx⟩ := hn
+    have hb0 : 0 ≤ fractIter a m n := by unfold fractIter; exact Int.fract_nonneg _
+    have hb1 : fractIter a m n ≤ 1 := by unfold fractIter; exact (Int.fract_lt_one _).le
+    exact ⟨_, Finset.mem_image_of_mem _ hx, le_trans (abs_sub_clamp_le hb0 hb1) hbx⟩
 
 /-- **Countable closure** for `{aₙ^{(m)}}`. -/
 theorem hu_closure_countable {F : C(gammaRemainder B, ℚ⸨X⸩)} {a : ℕ → ℝ}
     (hgov : GovGamma B F a) (hirr : ∀ U, ¬ IsRat (F U)) (m : ℕ) :
     (closure (Set.range (fractIter a m))).Countable := by
-  obtain ⟨c, C, hC, h⟩ := hu_finite_clusters B hgov hirr m
+  obtain ⟨c, C, hC, -, h⟩ := hu_finite_clusters B hgov hirr m
   exact closure_countable_of_clusters _ c C hC h
 
 /-- **Hausdorff dimension `0`** (Hu's question at a fixed depth). -/
@@ -371,7 +395,7 @@ theorem hu_covering {F : C(gammaRemainder B, ℚ⸨X⸩)} {a : ℕ → ℝ}
     (hgov : GovGamma B F a) (hirr : ∀ U, ¬ IsRat (F U)) (m : ℕ) :
     ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∃ P : Finset ℝ,
       (P.card : ℝ) ≤ K * δ ^ (-(1 / 2 : ℝ)) ∧ ∀ n, ∃ p ∈ P, |fractIter a m n - p| ≤ δ := by
-  obtain ⟨c, C, hC, h⟩ := hu_finite_clusters B hgov hirr m
+  obtain ⟨c, C, hC, -, h⟩ := hu_finite_clusters B hgov hirr m
   obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.mp h
   obtain ⟨K, hK⟩ := covering_bound (fractIter a m) c C hC 1 le_rfl N0
     (fun n hn _ => by simpa using hN0 n hn)
